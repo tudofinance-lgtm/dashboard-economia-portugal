@@ -156,6 +156,46 @@
     /* Chart source links */
     .chart-source a,.chart-src a{color:var(--muted2);text-decoration:none;border-bottom:1px dotted currentColor}
     .chart-source a:hover,.chart-src a:hover{color:var(--muted)}
+    /* ── MOBILE: carrossel de KPIs + header compacto (opção B) ── */
+    .kpi-mobile-head{display:none}
+    @media(max-width:600px){
+      header{padding:12px 12px 0}
+      main{padding:14px 12px}
+      .header-inner{padding:10px 12px 12px}
+      .header-top{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px;padding-bottom:8px}
+      .navbar-links{display:flex;gap:6px;overflow-x:auto;width:auto;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}
+      .navbar-links::-webkit-scrollbar{display:none}
+      .navbar-link{flex:none;flex-direction:row;min-height:36px;padding:0 13px;border-radius:999px;font-size:.78rem;gap:5px}
+      .navbar-link .nav-icon{font-size:.9rem}
+      .header-title{font-size:1.1rem;letter-spacing:.02em}
+      .header-subtitle{display:none}
+
+      .kpi-mobile-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px}
+      .kpi-mobile-head span{font-size:.72rem;color:var(--muted)}
+      .kpi-toggle{background:none;border:none;font:inherit;font-size:.8rem;font-weight:700;color:#2563eb;padding:10px 0 10px 10px;margin:-10px 0;cursor:pointer}
+
+      .kpi-grid{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px;padding:2px 12px 6px;scrollbar-width:none;
+        -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+      .kpi-grid::-webkit-scrollbar{display:none}
+      .kpi-grid .kpi-card{flex:0 0 148px;scroll-snap-align:start;padding:11px 12px 10px;order:10}
+      .kpi-grid .kpi-icon,.kpi-grid .kpi-sub{display:none}
+      .kpi-grid .kpi-label{padding-right:0;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .kpi-grid .kpi-value{font-size:1.2rem;white-space:nowrap}
+      .kpi-grid .kpi-badge{margin-top:3px}
+      /* destaques primeiro */
+      #kpi-pib{order:1} #kpi-divida-pct{order:2} #kpi-desemprego{order:3}
+      #kpi-inflacao{order:4} #kpi-euribor6m{order:5} #kpi-ot10{order:6}
+      #kpi-pib-est,#kpi-pib-pc-est,#kpi-divida-pct-est{order:20}
+      /* "Ver todos": grelha de 2 colunas */
+      .kpi-grid.kpi-expanded{display:grid;grid-template-columns:1fr 1fr;overflow:visible;margin:0;padding:0;-webkit-mask-image:none;mask-image:none}
+      .kpi-grid.kpi-expanded .kpi-card{min-width:0}
+
+      /* barra de filtros: título por cima, botões a toda a largura */
+      #sticky-filter-bar{flex-direction:column;align-items:stretch;gap:6px}
+      #sticky-filter-bar h2 span{display:none}
+      #sticky-filter-bar .filter-group{display:grid;grid-template-columns:repeat(5,1fr)}
+      #sticky-filter-bar .filter-btn{padding:8px 0}
+    }
   </style>
 </head>
 <body>
@@ -194,6 +234,10 @@
 
   <!-- KPIs PRINCIPAIS -->
   <section>
+    <div class="kpi-mobile-head">
+      <span>18 indicadores · deslize →</span>
+      <button type="button" class="kpi-toggle" aria-expanded="false" onclick="var g=document.querySelector('.kpi-grid'),o=g.classList.toggle('kpi-expanded');this.setAttribute('aria-expanded',o);this.textContent=o?'Mostrar menos':'Ver todos';this.previousElementSibling.textContent=o?'18 indicadores':'18 indicadores · deslize →'">Ver todos</button>
+    </div>
     <div class="kpi-grid">
       <div class="kpi-card" id="kpi-pib">
         <a class="kpi-ext-link" href="https://bpstat.bportugal.pt/serie/12518356" target="_blank" rel="noopener" title="Ver dados na fonte" aria-label="Ver dados na fonte"></a>
@@ -749,12 +793,27 @@ const API = 'https://bpstat.bportugal.pt/data/v1';
    Depois de fazer deploy do Worker, substituir null pelo URL:
    const WORKER_URL = 'https://dashboardportugal.pt/api/data';
    Enquanto null, o dashboard continua a chamar as APIs directamente. */
+/* fetch com timeout. Alguns browsers de pré-visualização reencaminham o fetch via
+   postMessage e não conseguem copiar o AbortSignal (DataCloneError) — nesse caso
+   repete o pedido sem timeout em vez de falhar. */
+function fetchT(url, ms = 10000) {
+  try {
+    return fetch(url, { signal: AbortSignal.timeout(ms) }).catch(e => {
+      if (e && e.name === 'DataCloneError') return fetch(url);
+      throw e;
+    });
+  } catch (e) {
+    if (e && e.name === 'DataCloneError') return fetch(url);
+    throw e;
+  }
+}
+
 const WORKER_URL = null;
 let _workerData = null;
 
 async function _getWorkerData() {
   if (_workerData) return _workerData;
-  const r = await fetch(WORKER_URL, { signal: AbortSignal.timeout(8000) });
+  const r = await fetchT(WORKER_URL, 8000);
   if (!r.ok) throw new Error(`Worker HTTP ${r.status}`);
   _workerData = await r.json();
   return _workerData;
@@ -979,7 +1038,7 @@ async function loadDesemprego() {
   try {
     const url = 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/une_rt_q' +
       '?geo=PT&age=Y15-74&sex=T&unit=PC_ACT&s_adj=NSA&format=JSON&startPeriod=2011-Q1';
-    const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const r = await fetchT(url, 10000);
     const d = await r.json();
     const dims = d.dimension;
     const dimOrder = ['freq','s_adj','age','unit','sex','geo','time'];
@@ -1057,7 +1116,7 @@ async function loadSaldoEstado() {
   }
   // 2. Tentar cache.json diretamente (GitHub Pages static)
   try {
-    const r = await fetch('data/cache.json', { signal: AbortSignal.timeout(5000) });
+    const r = await fetchT('data/cache.json', 5000);
     if (r.ok) {
       const cache = await r.json();
       const pts = cache?.eurostat?.ss?.b9;
@@ -1068,7 +1127,7 @@ async function loadSaldoEstado() {
   try {
     const url = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_main' +
       '?format=JSON&geo=PT&unit=MIO_EUR&sector=S1314&lang=en';
-    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    const r = await fetchT(url, 12000);
     const d = await r.json();
     const dims   = d.dimension || {};
     const naIdx  = dims.na_item?.category?.index || {};
@@ -1258,13 +1317,13 @@ async function loadPIBperCapitaEU(ptPibAnnual) {
 
   // Try Eurostat live API — EU EUR + taxas PPP PT + EXP_PPS_EU27_2020_HAB em paralelo
   try {
-    const SIG = { signal: AbortSignal.timeout(10000) };
+    const SIG = 10000;
     const [rEuEur, rPPP, rPPSHab] = await Promise.all([
-      fetch('https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/nama_10_pc' +
+      fetchT('https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/nama_10_pc' +
         '?na_item=B1GQ&format=JSON&startPeriod=2000&lang=pt&geo=EU27_2020&unit=CP_EUR_HAB', SIG).then(r => r.json()),
-      fetch('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_ppp_ind_1' +
+      fetchT('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_ppp_ind_1' +
         '?ppp_cat18=GDP&geo=PT&indic_ppp=PPP_EU27_2020&format=JSON', SIG).then(r => r.json()),
-      fetch('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/tec00114' +
+      fetchT('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/tec00114' +
         '?ppp_cat18=GDP&geo=PT&indic_ppp=VI_PPS_EU27_2020_HAB&format=JSON', SIG).then(r => r.json()),
     ]);
     const euPts    = parseEurostatTS(rEuEur);
@@ -1314,8 +1373,8 @@ const BUND_MONTHLY_FALLBACK = [
 
 async function loadSalariosComparativos() {
   try {
-    const SIG = { signal: AbortSignal.timeout(8000) };
-    const r = await fetch(
+    const SIG = 8000;
+    const r = await fetchT(
       'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/earn_nt_net' +
       '?format=JSON&currency=EUR&estruct=GRS&ecase=P1_NCH_AW100&geo=PT&geo=EU27_2020',
       SIG
@@ -1370,7 +1429,7 @@ async function loadSpreadOT() {
   try {
     const url = 'https://data-api.ecb.europa.eu/service/data/IRS/M.DE.L.L40.CI.0.EUR.N.Z' +
       '?format=jsondata&detail=dataonly&startPeriod=1990-01';
-    const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const r = await fetchT(url, 10000);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const json = await r.json();
     const timeDim = json.structure.dimensions.observation.find(d => d.id === 'TIME_PERIOD');
@@ -1571,9 +1630,9 @@ async function loadInflacao() {
     const BASE = 'https://data-api.ecb.europa.eu/service/data/HICP/M.PT.N.';
     const SUFFIX = '.4D0.ANR?format=csvdata&lastNObservations=60';
     const [rIpc, rSubj, rFood] = await Promise.all([
-      fetch(BASE + '000000' + SUFFIX, { signal: AbortSignal.timeout(10000) }).then(r => r.text()),
-      fetch(BASE + 'XEF000' + SUFFIX, { signal: AbortSignal.timeout(10000) }).then(r => r.text()),
-      fetch(BASE + '010000' + SUFFIX, { signal: AbortSignal.timeout(10000) }).then(r => r.text()),
+      fetchT(BASE + '000000' + SUFFIX, 10000).then(r => r.text()),
+      fetchT(BASE + 'XEF000' + SUFFIX, 10000).then(r => r.text()),
+      fetchT(BASE + '010000' + SUFFIX, 10000).then(r => r.text()),
     ]);
     return {
       ipc:        [...ipcStatic,       ...parseHicpCsv(rIpc)],
@@ -1751,7 +1810,7 @@ async function loadEuribor() {
   // Try ECB API for Euribor monthly data
   async function fetchEcbEuribor(key) {
     const url = `https://data-api.ecb.europa.eu/service/data/FM/${key}?format=jsondata&detail=dataonly&startPeriod=1999-01`;
-    const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    const r = await fetchT(url, 10000);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const json = await r.json();
     const timeDim = json.structure.dimensions.observation.find(d => d.id === 'TIME_PERIOD');

@@ -1,8 +1,9 @@
 """
 fetch_habitacao.py — Preços medianos da habitação (INE) para o Avaliador de Casas.
 
-Corre no GitHub Actions (junto com fetch_data.py) e escreve data/habitacao.json,
-usado por avaliador-casas.html.
+Corre no GitHub Actions uma vez por mês (.github/workflows/update-habitacao.yml) e
+escreve data/habitacao.json, usado por avaliador-casas.html. O INE publica estes dados
+trimestralmente: se o último trimestre já estiver no ficheiro, não descarrega nada.
 
 Indicadores INE (Estatísticas de preços da habitação ao nível local, Metodologia 2022):
   0012234 — Valor mediano das vendas de alojamentos familiares nos últimos 12 meses (€/m²)
@@ -96,6 +97,13 @@ def build():
     meta = get_json(f"{INE}/pindicaMeta.jsp", {"varcd": IND_CATEGORIA, "lang": "PT"})[0]
     dims = flatten_categories(meta)
     last, prev = latest_periods(dims)
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            if json.load(f).get("periodo_cod") == last["categ_cod"] and not os.environ.get("FORCE"):
+                log.info(f"Sem dados novos ({last['categ_dsg']} já está no ficheiro) — nada a fazer.")
+                return None
+    except (FileNotFoundError, ValueError):
+        pass
     log.info(f"Último período: {last['categ_dsg']} | ano anterior: {prev and prev['categ_dsg']}")
 
     # Geografia: só Portugal, municípios (nível 5) e freguesias (nível 6)
@@ -159,6 +167,8 @@ def main():
     except Exception as e:
         log.error(f"Falhou: {e} — mantém-se o habitacao.json anterior")
         sys.exit(1)
+    if data is None:
+        return
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))

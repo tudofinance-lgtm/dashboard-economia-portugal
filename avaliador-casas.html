@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Avaliador de Casas — Este preço é justo? Compare com o preço real de venda (INE)</title>
+  <meta name="description" content="Cole o texto de um anúncio do Idealista, Imovirtual ou Casa Sapo e veja se o preço pedido está acima ou abaixo do preço mediano de venda na freguesia ou concelho, com dados oficiais do INE."/>
+  <meta name="keywords" content="avaliar casa, preço m2 freguesia, preço casas INE, valor real casa, idealista preço justo, preço mediano habitação, preço m2 concelho, quanto vale a minha casa"/>
+  <meta name="robots" content="index, follow"/>
+  <link rel="canonical" href="https://dashboardportugal.pt/avaliador-casas.html"/>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:title" content="Este preço é justo? Avaliador de Casas com dados do INE"/>
+  <meta property="og:description" content="Compare o preço pedido num anúncio com o preço mediano a que as casas se vendem de facto na freguesia ou concelho."/>
+  <meta property="og:url" content="https://dashboardportugal.pt/avaliador-casas.html"/>
+  <meta property="og:locale" content="pt_PT"/>
+  <meta property="og:image" content="https://dashboardportugal.pt/og-image.png"/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:image" content="https://dashboardportugal.pt/og-image.png"/>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Avaliador de Casas — Dashboard Portugal",
+    "description": "Compara o preço pedido num anúncio de casa com o preço mediano de venda por m² na freguesia ou concelho (INE).",
+    "url": "https://dashboardportugal.pt/avaliador-casas.html",
+    "applicationCategory": "FinanceApplication",
+    "inLanguage": "pt-PT",
+    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
+    "publisher": {"@type": "Organization", "name": "Dashboard Económico Portugal"}
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "De onde vêm os preços de referência?",
+       "acceptedAnswer": {"@type": "Answer", "text": "Do Instituto Nacional de Estatística (INE): valor mediano das vendas de alojamentos familiares por m² nos últimos 12 meses, por freguesia e concelho, com base nas escrituras efetivamente realizadas."}},
+      {"@type": "Question", "name": "Isto é uma avaliação oficial da casa?",
+       "acceptedAnswer": {"@type": "Answer", "text": "Não. É uma comparação com a mediana da zona. O valor de uma casa concreta depende do estado, andar, vista, exposição solar, garagem e outros fatores. Para crédito à habitação, o banco faz uma avaliação própria."}},
+      {"@type": "Question", "name": "Porque não posso só colar o link do anúncio?",
+       "acceptedAnswer": {"@type": "Answer", "text": "Os portais imobiliários não permitem que outros sites leiam os anúncios automaticamente. Por isso basta copiar o texto do anúncio e colar aqui — o avaliador extrai o preço, a área, a tipologia e a localização."}}
+    ]
+  }
+  </script>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1HGNHGTKK"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-Q1HGNHGTKK');
+  </script>
+
+  <style>
+    :root {
+      --bg:#f0f2f5; --card:#fff; --border:#e4e7ec;
+      --text:#111827; --muted:#6b7280; --muted2:#9ca3af;
+      --accent:#111827; --green:#059669; --red:#dc2626; --amber:#d97706;
+      --blue:#2563eb; --purple:#7c3aed; --teal:#0d9488;
+      --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 12px rgba(0,0,0,.04);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+    header{background:var(--bg);max-width:1280px;margin:0 auto;padding:20px 28px 0}
+    .header-inner{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 20px 18px;box-shadow:var(--shadow)}
+    .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+    .header-title{font-size:1.55rem;font-weight:900;letter-spacing:.03em;text-transform:uppercase;color:var(--text);line-height:1.1;margin:0}
+    .header-subtitle{font-size:.72rem;color:var(--muted);margin-top:4px;letter-spacing:.01em}
+    .navbar-brand{font-weight:900;font-size:.95rem;letter-spacing:.03em;text-transform:uppercase;color:var(--text);text-decoration:none;white-space:nowrap}
+    .navbar-brand span{color:#2563eb}
+    .navbar-links{display:flex;gap:2px}
+    .navbar-link{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:7px;font-size:.78rem;font-weight:600;color:var(--muted);text-decoration:none;transition:background .15s,color .15s;white-space:nowrap}
+    .navbar-link:hover{background:var(--bg);color:var(--text)}
+    .navbar-link.active{background:rgba(37,99,235,.10);color:#2563eb}
+    .navbar-link .nav-icon{font-size:.9rem}
+    .nav-label-short{display:none}
+
+    main{max-width:1280px;margin:0 auto;padding:24px 28px}
+    section{margin-bottom:28px}
+    h2{font-size:.9rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text);margin-bottom:12px}
+    h2 em{font-style:normal;font-weight:400;color:var(--muted)}
+    .card{background:var(--card);border-radius:10px;padding:20px 22px;box-shadow:var(--shadow);border:1px solid var(--border)}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+
+    .notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;font-size:.74rem;color:#1e3a8a;margin-bottom:14px;line-height:1.6}
+
+    label{display:block;font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:5px}
+    textarea,input,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text)}
+    textarea{min-height:130px;resize:vertical;font-size:14px;line-height:1.45}
+    textarea:focus,input:focus,select:focus{outline:2px solid rgba(37,99,235,.35);border-color:var(--blue)}
+    .field{margin-bottom:12px;position:relative}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:8px;border:none;font-size:.85rem;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;width:100%}
+    .btn:hover{opacity:.9}
+    .btn-sec{background:#e9ebee;color:var(--text)}
+    .hint{font-size:.68rem;color:var(--muted);margin-top:6px;line-height:1.5}
+    .parse-msg{font-size:.72rem;margin-top:8px;padding:8px 10px;border-radius:6px;display:none;line-height:1.5}
+    .parse-ok{background:#ecfdf5;color:#065f46;display:block}
+    .parse-warn{background:#fffbeb;color:#92400e;display:block}
+
+    .suggest{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);z-index:50;max-height:240px;overflow:auto;display:none}
+    .suggest div{padding:9px 12px;cursor:pointer;font-size:.82rem;border-bottom:1px solid #f3f4f6}
+    .suggest div:hover,.suggest div.sel{background:#eff6ff}
+    .suggest small{color:var(--muted)}
+
+    /* RESULT */
+    #result{display:none}
+    .verdict{border-radius:10px;padding:18px 20px;margin-bottom:14px;color:#fff}
+    .v-below{background:linear-gradient(135deg,#059669,#047857)}
+    .v-fair{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+    .v-above{background:linear-gradient(135deg,#d97706,#b45309)}
+    .v-high{background:linear-gradient(135deg,#dc2626,#b91c1c)}
+    .verdict-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
+    .verdict-big{font-size:2.2rem;font-weight:900;line-height:1.1;margin:4px 0}
+    .verdict-sub{font-size:.82rem;opacity:.95;line-height:1.5}
+    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+    .kpi{background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+    .kpi-l{font-size:.56rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+    .kpi-v{font-size:1.1rem;font-weight:800}
+    .kpi-s{font-size:.62rem;color:var(--muted2);margin-top:2px}
+
+    .gauge{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#059669 0%,#059669 22%,#2563eb 28%,#2563eb 47%,#d97706 53%,#d97706 66%,#dc2626 72%,#dc2626 100%);margin:26px 0 4px}
+    .gauge-marker{position:absolute;top:-7px;width:4px;height:26px;background:var(--text);border-radius:2px;transform:translateX(-50%)}
+    .gauge-marker span{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:.66rem;font-weight:800;white-space:nowrap}
+    .gauge-ticks{position:relative;height:16px;font-size:.58rem;color:var(--muted2)}
+    .gauge-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+    .gauge-ticks span:first-child{transform:none}
+    .gauge-ticks span:last-child{transform:translateX(-100%)}
+
+    table{width:100%;border-collapse:collapse;font-size:.78rem}
+    th,td{padding:7px 8px;border-bottom:1px solid #f3f4f6;text-align:left}
+    th{font-size:.58rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+    td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+    tr.used td{background:#eff6ff}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .cta{display:block;text-decoration:none;text-align:center}
+
+    .prose{font-size:.82rem;line-height:1.7;color:#374151}
+    .prose h3{font-size:.85rem;margin:14px 0 4px;color:var(--text)}
+    .prose ul{padding-left:18px}
+    .src{font-size:.6rem;color:var(--muted2);margin-top:10px}
+
+    footer{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;font-size:.63rem;color:var(--muted2);border-top:1px solid var(--border);max-width:1280px;margin:8px auto 0}
+
+    #gdpr-banner{position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#1f2937;color:#f9fafb;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:.78rem;box-shadow:0 -2px 12px rgba(0,0,0,.2)}
+    #gdpr-banner a{color:#93c5fd;text-decoration:underline}
+    #gdpr-banner .gdpr-text{flex:1;min-width:220px;line-height:1.5}
+    #gdpr-banner .gdpr-btns{display:flex;gap:8px;flex-shrink:0}
+    #gdpr-banner button{padding:7px 18px;border-radius:6px;border:none;font-size:.75rem;font-weight:700;cursor:pointer}
+    #gdpr-accept{background:#2563eb;color:#fff}
+    #gdpr-reject{background:#374151;color:#d1d5db;border:1px solid #4b5563}
+
+    @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+    @media(max-width:600px){
+      header{padding:12px 12px 0}
+      main{padding:16px 12px}
+      .header-top{flex-direction:column;align-items:flex-start;gap:8px}
+      .header-title{font-size:1.15rem}
+      footer{padding:10px 14px;flex-wrap:wrap;gap:4px}
+      .navbar-brand{font-size:.85rem}
+      .navbar-links{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+      .navbar-link{flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 6px;border-radius:10px;font-size:.7rem;min-height:54px;background:var(--bg);border:1px solid var(--border);text-align:center;white-space:normal}
+      .navbar-link.active{background:rgba(37,99,235,.10);border-color:rgba(37,99,235,.25);color:#2563eb}
+      .navbar-link .nav-icon{font-size:1.3rem}
+      .navbar-link:last-child:nth-child(odd){grid-column:1 / -1}
+      .nav-label-full{display:none}
+      .nav-label-short{display:inline}
+      .card{padding:16px}
+      .kpis{grid-template-columns:1fr 1fr}
+      .verdict-big{font-size:1.8rem}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <a class="navbar-brand" href="/">Dashboard<span>Portugal</span></a>
+      <div class="navbar-links">
+        <a class="navbar-link" href="/"><span class="nav-icon">📊</span><span class="nav-label-full"> Dashboard Macroeconómico</span><span class="nav-label-short">Dashboard</span></a>
+        <a class="navbar-link" href="orcamento.html"><span class="nav-icon">🏛️</span><span class="nav-label-full"> Orçamento de Estado</span><span class="nav-label-short">Orçamento</span></a>
+        <a class="navbar-link" href="inflacao-hicp.html"><span class="nav-icon">📈</span><span class="nav-label-full"> Inflação IHPC</span><span class="nav-label-short">Inflação</span></a>
+        <a class="navbar-link" href="euribor.html"><span class="nav-icon">💶</span><span class="nav-label-full"> Euribor &amp; Crédito</span><span class="nav-label-short">Euribor</span></a>
+        <a class="navbar-link active" href="avaliador-casas.html"><span class="nav-icon">🏠</span><span class="nav-label-full"> Avaliador de Casas</span><span class="nav-label-short">Casas</span></a>
+      </div>
+    </div>
+    <h1 class="header-title">🏠 Este preço é justo?</h1>
+    <div class="header-subtitle">Compare o preço pedido num anúncio com o preço a que as casas se vendem de facto na zona · dados oficiais INE</div>
+  </div>
+</header>
+
+<main>
+  <section class="grid2">
+    <div class="card">
+      <h2>1 · Cole o anúncio</h2>
+      <div class="notice">Abra o anúncio no Idealista, Imovirtual, Casa Sapo ou outro portal, <strong>selecione e copie o texto</strong> (título, preço, área e localização) e cole aqui. Lemos os dados automaticamente — confirme-os ao lado.</div>
+      <div class="field">
+        <label for="ad-text">Texto do anúncio</label>
+        <textarea id="ad-text" placeholder="Ex.: Apartamento T2 na Rua Morais Soares, Arroios, Lisboa · 385.000 € · 82 m² área útil · 2.º andar com elevador · Bom estado"></textarea>
+      </div>
+      <button class="btn" id="btn-parse" type="button">🔍 Ler anúncio</button>
+      <div id="parse-msg" class="parse-msg"></div>
+      <p class="hint">Só tem o link? Os portais não deixam outros sites ler os anúncios automaticamente — copie o texto da página ou preencha os campos à mão.</p>
+    </div>
+
+    <div class="card">
+      <h2>2 · Confirme os dados</h2>
+      <form id="form" autocomplete="off">
+        <div class="field">
+          <label for="zona">Freguesia ou concelho</label>
+          <input id="zona" type="text" placeholder="Comece a escrever… ex. Arroios, Matosinhos, Albufeira"/>
+          <div class="suggest" id="suggest"></div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="preco">Preço pedido (€)</label>
+            <input id="preco" type="text" inputmode="numeric" placeholder="385 000"/>
+          </div>
+          <div class="field">
+            <label for="area">Área útil (m²)</label>
+            <input id="area" type="text" inputmode="decimal" placeholder="82"/>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="tipologia">Tipologia</label>
+            <select id="tipologia">
+              <option value="">Não sei / outra</option>
+              <option value="1">T0 ou T1</option>
+              <option value="2">T2</option>
+              <option value="3">T3</option>
+              <option value="4">T4 ou mais</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="estado">Estado</label>
+            <select id="estado">
+              <option value="e">Usada</option>
+              <option value="nv">Nova / construção recente</option>
+              <option value="t">Não sei</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" type="submit">📊 Comparar com o mercado</button>
+        <div id="form-msg" class="parse-msg"></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="result">
+    <div class="card">
+      <div id="verdict" class="verdict">
+        <div class="verdict-label" id="v-label"></div>
+        <div class="verdict-big" id="v-big"></div>
+        <div class="verdict-sub" id="v-sub"></div>
+      </div>
+
+      <div class="gauge"><div class="gauge-marker" id="gauge-marker"><span id="gauge-txt"></span></div></div>
+      <div class="gauge-ticks"><span style="left:0">−30%</span><span style="left:37.5%">mediana</span><span style="left:100%">+50%</span></div>
+
+      <div class="kpis" style="margin-top:22px">
+        <div class="kpi"><div class="kpi-l">Preço pedido / m²</div><div class="kpi-v" id="k-ask"></div><div class="kpi-s" id="k-ask-s"></div></div>
+        <div class="kpi"><div class="kpi-l">Mediana da zona / m²</div><div class="kpi-v" id="k-ref"></div><div class="kpi-s" id="k-ref-s"></div></div>
+        <div class="kpi"><div class="kpi-l">Valor de referência</div><div class="kpi-v" id="k-val"></div><div class="kpi-s" id="k-val-s"></div></div>
+      </div>
+
+      <h2>Referências do INE para esta zona <em id="periodo"></em></h2>
+      <table>
+        <thead><tr><th>Referência</th><th style="text-align:right">€/m² (INE)</th><th style="text-align:right">Ajustado hoje*</th><th style="text-align:right">Anúncio vs.</th></tr></thead>
+        <tbody id="ref-table"></tbody>
+      </table>
+      <p class="src" id="adj-note"></p>
+
+      <div class="actions">
+        <button class="btn btn-sec" id="btn-share" type="button">🔗 Copiar link do resultado</button>
+        <a class="btn cta" href="euribor.html">💶 Simular prestação do crédito</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="card prose">
+    <h2>Como funciona</h2>
+    <p>O INE publica todos os trimestres o <strong>valor mediano por m² das casas efetivamente vendidas</strong> nos últimos 12 meses, por concelho e — nas áreas metropolitanas de Lisboa e Porto, no Algarve e nas cidades com mais de 100 mil habitantes — por freguesia. São preços de escritura, não preços pedidos nos anúncios.</p>
+    <p>O avaliador divide o preço pedido pela área e compara com essa mediana. Como os dados do INE se referem às vendas dos 12 meses anteriores e os preços continuam a subir, aplicamos a variação homóloga da zona para estimar a mediana à data de hoje.</p>
+    <h3>O que isto não é</h3>
+    <ul>
+      <li>Não é uma avaliação oficial: a mediana mistura casas de todos os tamanhos, estados e andares. Uma casa remodelada, com vista ou garagem vale naturalmente mais do que a mediana.</li>
+      <li>A área do anúncio pode ser bruta e a do INE refere-se à área dos registos — use a área útil sempre que possível.</li>
+      <li>Para crédito à habitação, o banco faz sempre a sua própria avaliação.</li>
+    </ul>
+    <p class="src" id="fonte">Fonte: INE, Estatísticas de preços da habitação ao nível local.</p>
+  </section>
+</main>
+
+<footer>
+  <span>Fonte: INE · Estatísticas de preços da habitação ao nível local (valor mediano das vendas por m²)</span>
+  <span style="display:flex;gap:16px;flex-shrink:0"><a href="/" style="color:inherit;text-decoration:none">Painel</a><a href="politica-privacidade.html" style="color:inherit;text-decoration:none">Política de Privacidade</a><a href="contactos.html" style="color:inherit;text-decoration:none">Contactos</a></span>
+</footer>
+
+<div id="gdpr-banner" style="display:none">
+  <div class="gdpr-text">
+    🍪 Este site usa cookies de publicidade (Google AdSense) para financiar o seu funcionamento gratuito.
+    Consulte a nossa <a href="politica-privacidade.html">Política de Privacidade</a>.
+  </div>
+  <div class="gdpr-btns">
+    <button id="gdpr-accept" onclick="gdprAccept()">Aceitar</button>
+    <button id="gdpr-reject" onclick="gdprReject()">Rejeitar</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const fmtEur = v => Math.round(v).toLocaleString('pt-PT') + ' €';
+  const fmtPct = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(0) + '%';
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  const TIP = { '1': 'T0 ou T1', '2': 'T2', '3': 'T3', '4': 'T4 ou mais' };
+
+  let DATA = null, ZONES = [], selected = null;
+
+  // ───────── Dados ─────────
+  fetch('data/habitacao.json', { cache: 'no-cache' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => {
+      DATA = d;
+      for (const [cod, g] of Object.entries(d.geos)) {
+        const mun = g.m ? d.geos[g.m] : null;
+        if (g.l === 6 && g.m && !mun) continue;
+        ZONES.push({
+          cod, g, mun,
+          label: g.l === 6 ? g.n : g.n + ' (concelho)',
+          sub: g.l === 6 ? (mun ? mun.n : '') : 'concelho',
+          key: norm(g.n),
+          parts: g.l === 6 ? norm(g.n).split(/,| e /).map(s => s.replace(/^(uniao das freguesias de|uniao de freguesias de) /, '').trim()).filter(s => s.length >= 4) : []
+        });
+      }
+      $('fonte').textContent = 'Fonte: ' + d.fonte + '. Último período: ' + d.periodo + '. Atualizado automaticamente a partir do INE.';
+      loadFromUrl();
+    })
+    .catch(() => {
+      showMsg('form-msg', 'warn', 'Os dados do INE ainda não estão disponíveis. Tente novamente dentro de alguns minutos.');
+    });
+
+  function showMsg(id, kind, html) {
+    const el = $(id);
+    el.className = 'parse-msg ' + (kind === 'ok' ? 'parse-ok' : 'parse-warn');
+    el.innerHTML = html;
+  }
+
+  // ───────── Autocomplete ─────────
+  const zonaIn = $('zona'), sug = $('suggest');
+  let sugItems = [], sugIdx = -1;
+  zonaIn.addEventListener('input', () => {
+    selected = null;
+    const q = norm(zonaIn.value);
+    if (!q || !ZONES.length) { sug.style.display = 'none'; return; }
+    sugItems = ZONES
+      .map(z => {
+        const i = z.key.indexOf(q);
+        let score = i === 0 ? 0 : i > 0 ? 1 : (z.parts.some(p => p.startsWith(q)) ? 1.5 : (z.mun && norm(z.mun.n).startsWith(q) ? 3 : 99));
+        if (score < 99 && z.g.l === 5) score -= 0.2;
+        return { z, score };
+      })
+      .filter(x => x.score < 50)
+      .sort((a, b) => a.score - b.score || a.z.key.length - b.z.key.length)
+      .slice(0, 12).map(x => x.z);
+    sugIdx = -1;
+    renderSug();
+  });
+  zonaIn.addEventListener('keydown', e => {
+    if (sug.style.display !== 'block') return;
+    if (e.key === 'ArrowDown') { sugIdx = Math.min(sugIdx + 1, sugItems.length - 1); renderSug(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { sugIdx = Math.max(sugIdx - 1, 0); renderSug(); e.preventDefault(); }
+    else if (e.key === 'Enter' && sugIdx >= 0) { pickZone(sugItems[sugIdx]); e.preventDefault(); }
+  });
+  document.addEventListener('click', e => { if (!sug.contains(e.target) && e.target !== zonaIn) sug.style.display = 'none'; });
+  function renderSug() {
+    if (!sugItems.length) { sug.style.display = 'none'; return; }
+    sug.innerHTML = sugItems.map((z, i) =>
+      `<div data-i="${i}" class="${i === sugIdx ? 'sel' : ''}">${esc(z.g.n)} <small>· ${esc(z.sub)}</small></div>`).join('');
+    sug.style.display = 'block';
+    sug.querySelectorAll('div').forEach(d => d.addEventListener('click', () => pickZone(sugItems[+d.dataset.i])));
+  }
+  function pickZone(z) {
+    selected = z;
+    zonaIn.value = z.g.l === 6 ? `${z.g.n} (${z.sub})` : z.label;
+    sug.style.display = 'none';
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  // ───────── Leitura do anúncio ─────────
+  const toNum = s => {
+    s = String(s).replace(/[\s  ]/g, '');
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+    else s = s.replace(',', '.');
+    return parseFloat(s);
+  };
+
+  function parseAd(text) {
+    const t = text.replace(/ | /g, ' ');
+    const n = norm(t);
+    const out = {};
+
+    // Preço: maior valor em € plausível (evita "€/m²" e prestações mensais)
+    const prices = [];
+    const reP1 = /(\d{1,3}(?:[. ]\d{3})+|\d{5,})[ ]*(?:€|eur\b|euros)(?![ ]*\/)/gi;
+    const reP2 = /€[ ]*(\d{1,3}(?:[. ]\d{3})+|\d{5,})(?![ ]*\/)/gi;
+    let m;
+    while ((m = reP1.exec(t))) prices.push(toNum(m[1]));
+    while ((m = reP2.exec(t))) prices.push(toNum(m[1]));
+    const plaus = prices.filter(v => v >= 20000 && v <= 20000000);
+    if (plaus.length) out.preco = Math.max(...plaus);
+
+    // Área: útil > bruta > primeira área que não seja terreno
+    const areas = [];
+    const reA = /(\d{1,4}(?:[.,]\d{1,2})?)[ ]*m(?:²|2)(?![a-z0-9])([^\n\d]{0,25})/gi;
+    while ((m = reA.exec(t))) {
+      const v = toNum(m[1]), ctx = norm(m[2]);
+      if (v < 15 || v > 2000) continue;
+      if (/\/|por m/.test(m[2].slice(0, 3))) continue;
+      const before = norm(t.slice(Math.max(0, m.index - 25), m.index));
+      if (/terreno|lote/.test(ctx + ' ' + before)) continue;
+      const kind = /ut(il|eis)/.test(ctx + ' ' + before) ? 0 : /bruta|construid/.test(ctx + ' ' + before) ? 1 : 2;
+      areas.push({ v, kind });
+    }
+    areas.sort((a, b) => a.kind - b.kind);
+    if (areas.length) { out.area = areas[0].v; out.areaKind = areas[0].kind; }
+
+    // Tipologia
+    const tm = t.match(/\bT\s?(\d{1,2})(?:\+\d)?\b/);
+    if (tm) { const k = +tm[1]; out.tip = k <= 1 ? '1' : k >= 4 ? '4' : String(k); }
+    else { const q = n.match(/(\d)\s*quartos?/); if (q) { const k = +q[1]; out.tip = k <= 1 ? '1' : k >= 4 ? '4' : String(k); } }
+
+    // Estado
+    if (/nova construcao|empreendimento|em construcao|\bnovo\b|\bnova\b|chave na mao|a estrear/.test(n)) out.estado = 'nv';
+    if (/bom estado|usad|segunda mao|para recuperar|para remodelar|renovad|remodelad/.test(n)) out.estado = 'e';
+
+    // Localização: freguesia (de preferência com o concelho também no texto) ou concelho
+    const has = k => k && new RegExp('(^|[^a-z])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])').test(n);
+    let best = null;
+    for (const z of ZONES) {
+      let s = 0;
+      if (z.g.l === 6) {
+        const full = has(z.key), part = !full && z.parts.some(has);
+        if (!full && !part) continue;
+        const munIn = z.mun && has(norm(z.mun.n));
+        s = (full ? 30 : 20) + (munIn ? 50 : 0) + z.key.length / 100;
+      } else {
+        if (!has(z.key)) continue;
+        s = 40 + z.key.length / 100;
+      }
+      if (!best || s > best.s) best = { z, s };
+    }
+    // Uma freguesia sem o concelho no texto só ganha se não houver concelho reconhecido
+    if (best) out.zona = best.z;
+    return out;
+  }
+
+  $('btn-parse').addEventListener('click', () => {
+    const txt = $('ad-text').value.trim();
+    if (!txt) { showMsg('parse-msg', 'warn', 'Cole primeiro o texto do anúncio.'); return; }
+    if (/^https?:\/\/\S+$/i.test(txt)) {
+      showMsg('parse-msg', 'warn', 'Isso é só o link. Os portais não deixam ler o anúncio a partir do link — abra-o, copie o texto da página (preço, área, localização) e cole aqui.');
+      return;
+    }
+    if (!DATA) { showMsg('parse-msg', 'warn', 'Ainda a carregar os dados do INE… tente outra vez dentro de segundos.'); return; }
+    const r = parseAd(txt);
+    const found = [], missing = [];
+    $('preco').value = ''; $('area').value = ''; $('tipologia').value = ''; $('estado').value = 'e'; zonaIn.value = ''; selected = null;
+    if (r.preco) { $('preco').value = Math.round(r.preco).toLocaleString('pt-PT'); found.push('preço'); } else missing.push('preço');
+    if (r.area) { $('area').value = String(r.area).replace('.', ','); found.push(r.areaKind === 1 ? 'área (bruta)' : 'área'); } else missing.push('área');
+    if (r.tip) { $('tipologia').value = r.tip; found.push('tipologia'); }
+    if (r.estado) { $('estado').value = r.estado; found.push('estado'); }
+    if (r.zona) { pickZone(r.zona); found.push('localização'); } else missing.push('localização');
+    gtag('event', 'avaliador_parse', { found: found.length, missing: missing.join(',') });
+    if (!missing.length) {
+      showMsg('parse-msg', 'ok', '✓ Encontrámos ' + found.join(', ') + '. Confirme ao lado e carregue em <strong>Comparar</strong>.' + (r.areaKind === 1 ? '<br>Nota: o anúncio só indica área bruta — se souber a área útil, corrija.' : ''));
+      if (window.innerWidth < 900) $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      showMsg('parse-msg', 'warn', (found.length ? '✓ Encontrámos ' + found.join(', ') + '. ' : '') + 'Não conseguimos ler: <strong>' + missing.join(', ') + '</strong> — preencha ao lado.');
+    }
+  });
+
+  // ───────── Cálculo ─────────
+  function adjFactor(g) {
+    // Mediana dos 12 meses até ao fim do trimestre → centro ~6 meses antes do fim
+    const cod = DATA.periodo_cod || '';
+    const y = +cod.slice(3, 7), q = +cod.slice(7, 8);
+    if (!g.ta || !y || !q) return { f: 1, months: 0, yoy: null };
+    const end = new Date(Date.UTC(y, q * 3, 0));
+    const mid = new Date(end.getTime() - 182.5 * 864e5);
+    const months = Math.max(0, (Date.now() - mid.getTime()) / (30.44 * 864e5));
+    let yoy = g.t / g.ta - 1;
+    yoy = Math.max(-0.10, Math.min(0.30, yoy));
+    return { f: Math.pow(1 + yoy, months / 12), months, yoy };
+  }
+
+  function compute(z, preco, area, tip, estado) {
+    const g = z.g;
+    const munG = z.g.m ? DATA.geos[z.g.m] : null;
+    const adj = adjFactor(g);
+    const refs = [];
+    const add = (label, v, src) => v && refs.push({ label, v, adj: v * adj.f, src });
+    const where = g.l === 6 ? g.n : 'concelho de ' + g.n;
+    add('Todas as casas · ' + where, g.t, 't');
+    add('Casas usadas · ' + where, g.e, 'e');
+    add('Casas novas · ' + where, g.nv, 'nv');
+    if (tip && g.tp && g.tp[tip]) add(TIP[tip] + ' · ' + where, g.tp[tip], 'tp');
+    if (munG) {
+      const am = adjFactor(munG);
+      if (munG.t) refs.push({ label: 'Todas as casas · concelho de ' + munG.n, v: munG.t, adj: munG.t * am.f, src: 'mun' });
+    }
+    // Referência principal: estado escolhido → senão total
+    let main = refs.find(r => r.src === estado) || refs.find(r => r.src === 't');
+    return { refs, main, adj, ask: preco / area };
+  }
+
+  function verdictFor(d) {
+    if (d < -0.10) return ['v-below', 'Abaixo do mercado', 'O preço pedido por m² está abaixo da mediana de vendas da zona. Vale a pena perceber porquê (estado, andar, áreas).'];
+    if (d <= 0.10) return ['v-fair', 'Em linha com o mercado', 'O preço pedido está próximo do valor a que as casas se vendem na zona.'];
+    if (d <= 0.25) return ['v-above', 'Acima do mercado', 'Pede-se mais do que a mediana da zona. Pode justificar-se (remodelada, vista, garagem) — ou há margem para negociar.'];
+    return ['v-high', 'Muito acima do mercado', 'O preço pedido está bem acima do que se paga na zona. Só se justifica com características muito acima da média.'];
+  }
+
+  function render(z, preco, area, tip, estado) {
+    const r = compute(z, preco, area, tip, estado);
+    if (!r.main) { showMsg('form-msg', 'warn', 'O INE não publica valores para esta zona (poucas vendas). Experimente o concelho.'); return; }
+    $('form-msg').className = 'parse-msg';
+    const d = r.ask / r.main.adj - 1;
+    const [cls, label, sub] = verdictFor(d);
+    $('verdict').className = 'verdict ' + cls;
+    $('v-label').textContent = label;
+    $('v-big').textContent = fmtPct(d) + (d >= 0 ? ' acima' : ' abaixo') + ' da mediana';
+    $('v-sub').textContent = sub;
+    const pos = Math.max(0, Math.min(100, (d + 0.30) / 0.80 * 100));
+    $('gauge-marker').style.left = pos + '%';
+    $('gauge-txt').style.transform = pos < 15 ? 'translateX(-10%)' : pos > 85 ? 'translateX(-90%)' : 'translateX(-50%)';
+    $('gauge-txt').textContent = 'Este anúncio ' + fmtPct(d);
+
+    $('k-ask').textContent = fmtEur(r.ask);
+    $('k-ask-s').textContent = fmtEur(preco) + ' ÷ ' + String(area).replace('.', ',') + ' m²';
+    $('k-ref').textContent = fmtEur(r.main.adj);
+    $('k-ref-s').textContent = r.main.label;
+    $('k-val').textContent = fmtEur(r.main.adj * area);
+    $('k-val-s').textContent = 'intervalo indicativo ' + fmtEur(r.main.adj * area * 0.9).replace(' €', '') + '–' + fmtEur(r.main.adj * area * 1.1);
+
+    $('periodo').textContent = '· vendas nos 12 meses até ao ' + DATA.periodo;
+    $('ref-table').innerHTML = r.refs.map(x =>
+      `<tr class="${x === r.main ? 'used' : ''}"><td>${esc(x.label)}${x === r.main ? ' ✓' : ''}</td><td class="num">${fmtEur(x.v)}</td><td class="num">${fmtEur(x.adj)}</td><td class="num">${fmtPct(r.ask / x.adj - 1)}</td></tr>`).join('');
+    $('adj-note').textContent = r.adj.yoy !== null
+      ? `* Ajustado à data de hoje com a variação homóloga da zona (${(r.adj.yoy >= 0 ? '+' : '−') + Math.abs(r.adj.yoy * 100).toFixed(1).replace('.', ',')}% ao ano), aplicada aos ~${Math.round(r.adj.months)} meses desde o centro do período do INE. É uma estimativa.`
+      : '* Sem variação homóloga disponível para esta zona — valores do INE sem ajuste.';
+
+    $('result').style.display = 'block';
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    const p = new URLSearchParams({ z: z.cod, p: Math.round(preco), a: area, e: estado });
+    if (tip) p.set('t', tip);
+    history.replaceState(null, '', '?' + p.toString());
+    gtag('event', 'avaliador_resultado', { zona: z.g.n, diff: Math.round(d * 100), nivel: z.g.l });
+  }
+
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!DATA) { showMsg('form-msg', 'warn', 'Ainda a carregar os dados do INE…'); return; }
+    if (!selected) {
+      const q = norm(zonaIn.value.replace(/\(.*\)/, ''));
+      selected = ZONES.find(z => z.key === q) || null;
+    }
+    const preco = toNum($('preco').value.replace(/[€\s]/g, ''));
+    const area = toNum($('area').value.replace(/m²|m2/gi, '').trim());
+    const miss = [];
+    if (!selected) miss.push('escolha a freguesia ou concelho na lista');
+    if (!(preco >= 10000)) miss.push('indique o preço');
+    if (!(area >= 10)) miss.push('indique a área');
+    if (miss.length) { showMsg('form-msg', 'warn', 'Falta: ' + miss.join(' · ')); return; }
+    render(selected, preco, area, $('tipologia').value, $('estado').value);
+  });
+
+  function loadFromUrl() {
+    const p = new URLSearchParams(location.search);
+    const z = ZONES.find(x => x.cod === p.get('z'));
+    if (!z) return;
+    pickZone(z);
+    $('preco').value = (+p.get('p') || 0).toLocaleString('pt-PT');
+    $('area').value = (p.get('a') || '').replace('.', ',');
+    $('tipologia').value = p.get('t') || '';
+    $('estado').value = ['e', 'nv', 't'].includes(p.get('e')) ? p.get('e') : 'e';
+    const preco = +p.get('p'), area = +p.get('a');
+    if (preco && area) render(z, preco, area, p.get('t') || '', $('estado').value);
+  }
+
+  $('btn-share').addEventListener('click', () => {
+    const url = location.href;
+    const done = () => { $('btn-share').textContent = '✓ Link copiado'; setTimeout(() => $('btn-share').textContent = '🔗 Copiar link do resultado', 2000); };
+    if (navigator.share && /Mobi/i.test(navigator.userAgent)) navigator.share({ title: 'Este preço é justo?', url }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt('Copie o link:', url));
+  });
+
+  window.__avaliador = { parseAd, compute, get ZONES() { return ZONES; } };
+})();
+
+  // ───────── GDPR / AdSense (igual às outras páginas) ─────────
+  (function () {
+    let consent = null;
+    try { consent = localStorage.getItem('gdpr_consent'); } catch (e) {}
+    if (consent === null) document.getElementById('gdpr-banner').style.display = 'flex';
+    else if (consent === 'accepted') loadAds();
+  })();
+  function gdprAccept() { try { localStorage.setItem('gdpr_consent', 'accepted'); } catch (e) {} document.getElementById('gdpr-banner').style.display = 'none'; loadAds(); }
+  function gdprReject() { try { localStorage.setItem('gdpr_consent', 'rejected'); } catch (e) {} document.getElementById('gdpr-banner').style.display = 'none'; }
+  function loadAds() {
+    if (document.querySelector('script[src*="adsbygoogle"]')) return;
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1015529156935926';
+    s.crossOrigin = 'anonymous';
+    document.head.appendChild(s);
+  }
+</script>
+</body>
+</html>

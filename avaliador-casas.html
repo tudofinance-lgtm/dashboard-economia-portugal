@@ -227,6 +227,14 @@
             <input id="area" type="text" inputmode="decimal" placeholder="82"/>
           </div>
         </div>
+        <div class="field">
+          <label for="tipo">Tipo de casa</label>
+          <select id="tipo">
+            <option value="ap">Apartamento</option>
+            <option value="mo">Moradia</option>
+            <option value="">Não sei</option>
+          </select>
+        </div>
         <div class="row">
           <div class="field">
             <label for="tipologia">Tipologia</label>
@@ -291,6 +299,7 @@
     <h3>O que isto não é</h3>
     <ul>
       <li>Não é uma avaliação oficial: a mediana mistura casas de todos os tamanhos, estados e andares. Uma casa remodelada, com vista ou garagem vale naturalmente mais do que a mediana.</li>
+      <li>O INE separa casas novas e usadas, tipologias e apartamentos, mas não publica preços só de moradias: para moradias a comparação é feita com todas as casas da zona.</li>
       <li>A área do anúncio pode ser bruta e a do INE refere-se à área dos registos — use a área útil sempre que possível.</li>
       <li>Para crédito à habitação, o banco faz sempre a sua própria avaliação.</li>
     </ul>
@@ -338,7 +347,7 @@
           label: g.l === 6 ? g.n : g.n + ' (concelho)',
           sub: g.l === 6 ? (mun ? mun.n : '') : 'concelho',
           key: norm(g.n),
-          parts: g.l === 6 ? norm(g.n).split(/,| e /).map(s => s.replace(/^(uniao das freguesias de|uniao de freguesias de) /, '').trim()).filter(s => s.length >= 4) : []
+          parts: g.l === 6 ? norm(g.n).split(/,| e /).map(s => s.replace(/^(uniao das freguesias de|uniao de freguesias de) /, '').trim()).filter(s => s.length >= 4 && !(mun && s === norm(mun.n))) : []
         });
       }
       $('fonte').textContent = 'Fonte: ' + d.fonte + '. Último período: ' + d.periodo + '. Atualizado automaticamente a partir do INE.';
@@ -414,8 +423,10 @@
     const reP1 = /(\d{1,3}(?:[. ]\d{3})+|\d{5,})[ ]*(?:€|eur\b|euros)(?![ ]*\/)/gi;
     const reP2 = /€[ ]*(\d{1,3}(?:[. ]\d{3})+|\d{5,})(?![ ]*\/)/gi;
     let m;
+    // "€ 950 000 210 m²" → apanha grupos a mais; corta grupos de 3 dígitos do fim até ser plausível
+    const fit = str => { const parts = str.split(/[. ]/); for (let k = parts.length; k >= 1; k--) { const v = toNum(parts.slice(0, k).join('')); if (v <= 20000000) return v; } return NaN; };
     while ((m = reP1.exec(t))) prices.push(toNum(m[1]));
-    while ((m = reP2.exec(t))) prices.push(toNum(m[1]));
+    while ((m = reP2.exec(t))) prices.push(fit(m[1]));
     const plaus = prices.filter(v => v >= 20000 && v <= 20000000);
     if (plaus.length) out.preco = Math.max(...plaus);
 
@@ -442,6 +453,10 @@
     // Estado
     if (/nova construcao|empreendimento|em construcao|\bnovo\b|\bnova\b|chave na mao|a estrear/.test(n)) out.estado = 'nv';
     if (/bom estado|usad|segunda mao|para recuperar|para remodelar|renovad|remodelad/.test(n)) out.estado = 'e';
+
+    // Tipo de casa
+    if (/\bmoradia|vivenda|casa terrea|casa de campo|quinta\b|\bvilla\b|geminada|em banda/.test(n)) out.tipo = 'mo';
+    else if (/apartamento|\bandar\b|duplex|penthouse|cobertura|estudio|\bloft\b/.test(n)) out.tipo = 'ap';
 
     // Localização: freguesia (de preferência com o concelho também no texto) ou concelho
     const has = k => k && new RegExp('(^|[^a-z])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])').test(n);
@@ -474,11 +489,12 @@
     if (!DATA) { showMsg('parse-msg', 'warn', 'Ainda a carregar os dados do INE… tente outra vez dentro de segundos.'); return; }
     const r = parseAd(txt);
     const found = [], missing = [];
-    $('preco').value = ''; $('area').value = ''; $('tipologia').value = ''; $('estado').value = 'e'; zonaIn.value = ''; selected = null;
+    $('preco').value = ''; $('area').value = ''; $('tipologia').value = ''; $('estado').value = 'e'; $('tipo').value = 'ap'; zonaIn.value = ''; selected = null;
     if (r.preco) { $('preco').value = Math.round(r.preco).toLocaleString('pt-PT'); found.push('preço'); } else missing.push('preço');
     if (r.area) { $('area').value = String(r.area).replace('.', ','); found.push(r.areaKind === 1 ? 'área (bruta)' : 'área'); } else missing.push('área');
     if (r.tip) { $('tipologia').value = r.tip; found.push('tipologia'); }
     if (r.estado) { $('estado').value = r.estado; found.push('estado'); }
+    if (r.tipo) { $('tipo').value = r.tipo; found.push(r.tipo === 'mo' ? 'moradia' : 'apartamento'); }
     if (r.zona) { pickZone(r.zona); found.push('localização'); } else missing.push('localização');
     gtag('event', 'avaliador_parse', { found: found.length, missing: missing.join(',') });
     if (!missing.length) {
@@ -490,7 +506,7 @@
   });
 
   // ───────── Cálculo ─────────
-  function compute(z, preco, area, tip, estado) {
+  function compute(z, preco, area, tip, estado, tipo) {
     const g = z.g;
     const munG = z.g.m ? DATA.geos[z.g.m] : null;
     const refs = [];
@@ -499,12 +515,13 @@
     add('Todas as casas · ' + where, g.t, 't');
     add('Casas usadas · ' + where, g.e, 'e');
     add('Casas novas · ' + where, g.nv, 'nv');
+    add('Apartamentos · ' + where, g.ap, 'ap');
     if (tip && g.tp && g.tp[tip]) add(TIP[tip] + ' · ' + where, g.tp[tip], 'tp');
     if (munG) {
       if (munG.t) refs.push({ label: 'Todas as casas · concelho de ' + munG.n, v: munG.t, src: 'mun' });
     }
-    // Referência principal: estado escolhido → senão total
-    let main = refs.find(r => r.src === estado) || refs.find(r => r.src === 't');
+    // Referência principal: apartamento (se escolhido e publicado) → estado escolhido → total
+    let main = (tipo === 'ap' && refs.find(r => r.src === 'ap')) || refs.find(r => r.src === estado) || refs.find(r => r.src === 't');
     return { refs, main, ask: preco / area };
   }
 
@@ -516,7 +533,8 @@
   }
 
   function render(z, preco, area, tip, estado) {
-    const r = compute(z, preco, area, tip, estado);
+    const tipo = $('tipo').value;
+    const r = compute(z, preco, area, tip, estado, tipo);
     if (!r.main) { showMsg('form-msg', 'warn', 'O INE não publica valores para esta zona (poucas vendas). Experimente o concelho.'); return; }
     $('form-msg').className = 'parse-msg';
     const d = r.ask / r.main.v - 1;
@@ -540,12 +558,14 @@
     $('periodo').textContent = '· vendas nos 12 meses até ao ' + DATA.periodo;
     $('ref-table').innerHTML = r.refs.map(x =>
       `<tr class="${x === r.main ? 'used' : ''}"><td>${esc(x.label)}${x === r.main ? ' ✓' : ''}</td><td class="num">${fmtEur(x.v)}</td><td class="num">${fmtPct(r.ask / x.v - 1)}</td></tr>`).join('');
-    $('adj-note').textContent = 'Valores do INE tal como publicados: mediana das vendas nos 12 meses até ao ' + DATA.periodo + '.';
+    $('adj-note').textContent = 'Valores do INE tal como publicados: mediana das vendas nos 12 meses até ao ' + DATA.periodo + '.'
+      + (tipo === 'mo' ? ' Atenção: o INE não publica preços só de moradias — a mediana inclui apartamentos. Moradias costumam ter preço por m² diferente (muitas vezes mais baixo, por terem mais área).' : '')
+      + (tipo === 'ap' && !z.g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '');
 
     $('result').style.display = 'block';
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    const p = new URLSearchParams({ z: z.cod, p: Math.round(preco), a: area, e: estado });
+    const p = new URLSearchParams({ z: z.cod, p: Math.round(preco), a: area, e: estado, k: tipo || 'x' });
     if (tip) p.set('t', tip);
     history.replaceState(null, '', '?' + p.toString());
     gtag('event', 'avaliador_resultado', { zona: z.g.n, diff: Math.round(d * 100), nivel: z.g.l });
@@ -577,6 +597,7 @@
     $('area').value = (p.get('a') || '').replace('.', ',');
     $('tipologia').value = p.get('t') || '';
     $('estado').value = ['e', 'nv', 't'].includes(p.get('e')) ? p.get('e') : 'e';
+    $('tipo').value = p.get('k') === 'mo' ? 'mo' : p.get('k') === 'x' ? '' : 'ap';
     const preco = +p.get('p'), area = +p.get('a');
     if (preco && area) render(z, preco, area, p.get('t') || '', $('estado').value);
   }

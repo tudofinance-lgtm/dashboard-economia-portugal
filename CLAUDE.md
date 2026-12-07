@@ -77,6 +77,6 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 
 - Dados: `data/habitacao.json`, gerado por `scripts/fetch_habitacao.py` no workflow mensal `update-habitacao.yml` (dia 5; o INE publica trimestralmente, se não houver trimestre novo não faz nada; `FORCE=1` força)
 - Mostra só os valores do INE tal como publicados (sem ajuste à data de hoje — decisão do Gonçalo, dez 2026)
-- Indicadores INE: `0012234` (valor mediano vendas €/m², últimos 12 meses, por município/freguesia e Total/Novos/Existentes) e `0012241` (por tipologia)
+- Indicadores INE: `0012234` (valor mediano vendas €/m², últimos 12 meses, por município/freguesia e Total/Novos/Existentes) e `0012241` (por tipologia), `0012235` (só apartamentos — moradias não existem à parte no INE)
 - A API do INE não tem CORS → o browser nunca chama o INE diretamente, só o JSON em cache
 - Os portais (Idealista, etc.) não são lidos pelo site: o utilizador cola o texto do anúncio e o parsing é feito no browser

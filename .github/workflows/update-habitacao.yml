@@ -26,6 +26,8 @@ jobs:
       - run: pip install -r scripts/requirements.txt
 
       - name: Fetch housing prices from INE
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}   # à mão: descarrega sempre
         run: python scripts/fetch_habitacao.py
 
       - name: Commit if changed

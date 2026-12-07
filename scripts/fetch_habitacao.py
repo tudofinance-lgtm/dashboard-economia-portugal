@@ -11,6 +11,7 @@ Indicadores INE (Estatísticas de preços da habitação ao nível local, Metodo
             → todos os 308 municípios + freguesias das AM Lisboa/Porto, Algarve e cidades >100 mil hab.
   0012241 — Idem, por Tipologia do fogo (T0/T1, T2, T3, T4+) — mesma cobertura de freguesias,
             municípios só nas zonas acima.
+  0012235 — Idem, só apartamentos (o INE não publica moradias à parte) — mesma cobertura do 0012241.
 
 Usage: python scripts/fetch_habitacao.py
 """
@@ -31,6 +32,7 @@ log = logging.getLogger(__name__)
 INE = "https://www.ine.pt/ine/json_indicador"
 IND_CATEGORIA = "0012234"
 IND_TIPOLOGIA = "0012241"
+IND_APARTAMENTOS = "0012235"
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "habitacao.json")
 
 SESSION = requests.Session()
@@ -142,6 +144,15 @@ def build():
     except Exception as e:  # tipologia é um extra — não bloqueia
         log.warning(f"Tipologia indisponível: {e}")
 
+    try:
+        for r in fetch_rows(IND_APARTAMENTOS, last["categ_cod"]):
+            g = geos.get(r.get("geocod"))
+            v = num(r.get("valor"))
+            if g is not None and v:
+                g["ap"] = v
+    except Exception as e:  # apartamentos é um extra — não bloqueia
+        log.warning(f"Apartamentos indisponível: {e}")
+
     # Remove zonas sem valor total (INE não publica quando há poucas vendas)
     geos = {k: v for k, v in geos.items() if v.get("t")}
     n_mun = sum(1 for g in geos.values() if g["l"] == 5)
@@ -156,7 +167,7 @@ def build():
         "periodo_cod": last["categ_cod"],
         "periodo_ant": prev["categ_dsg"] if prev else None,
         "fonte": "INE, Estatísticas de preços da habitação ao nível local — valor mediano das vendas "
-                 "de alojamentos familiares nos últimos 12 meses (€/m²), indicadores 0012234 e 0012241",
+                 "de alojamentos familiares nos últimos 12 meses (€/m²), indicadores 0012234, 0012241 e 0012235",
         "geos": geos,
     }
 

@@ -80,3 +80,10 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 - Indicadores INE: `0012234` (valor mediano vendas €/m², últimos 12 meses, por município/freguesia e Total/Novos/Existentes) e `0012241` (por tipologia), `0012235` (só apartamentos — moradias não existem à parte no INE)
 - A API do INE não tem CORS → o browser nunca chama o INE diretamente, só o JSON em cache
 - Os portais (Idealista, etc.) não são lidos pelo site: o utilizador cola o texto do anúncio e o parsing é feito no browser
+
+## Quanto vale a minha casa (quanto-vale-a-minha-casa.html)
+
+- Versão para vendedores do avaliador: mesmos dados (`data/habitacao.json`), estimativa = área × mediana €/m² (apartamentos usados → `ap`; senão usada/nova; senão total), intervalo ±10%
+- Preço de anúncio sugerido ≈ +7% e logo abaixo de um limiar de filtro (ex. 349 000)
+- O script de dados/autocomplete é cópia do de `avaliador-casas.html` — se mudar um, mudar o outro
+- As duas páginas ligam entre si pelo seletor "Vou comprar / Vou vender"

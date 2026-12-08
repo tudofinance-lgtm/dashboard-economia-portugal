@@ -107,6 +107,10 @@
     .parse-ok{background:#ecfdf5;color:#065f46;display:block}
     .parse-warn{background:#fffbeb;color:#92400e;display:block}
 
+    details.chars{margin:4px 0 14px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:#fafbfc}
+    details.chars summary{cursor:pointer;font-weight:700;font-size:.8rem;color:var(--text)}
+    details.chars summary small{font-weight:500;color:var(--muted)}
+    details.chars[open] summary{margin-bottom:10px}
     .suggest{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);z-index:50;max-height:240px;overflow:auto;display:none}
     .suggest div{padding:9px 12px;cursor:pointer;font-size:.82rem;border-bottom:1px solid #f3f4f6}
     .suggest div:hover,.suggest div.sel{background:#eff6ff}
@@ -264,6 +268,7 @@
             </select>
           </div>
         </div>
+        <div id="caracteristicas"></div>
         <button class="btn" type="submit">📊 Comparar com o mercado</button>
         <div id="form-msg" class="parse-msg"></div>
       </form>
@@ -332,7 +337,9 @@
   </div>
 </div>
 
+<script src="js/casas.js"></script>
 <script>
+CASAS.mountChars('caracteristicas');
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -467,6 +474,20 @@
     if (/\bmoradia|vivenda|casa terrea|casa de campo|quinta\b|\bvilla\b|geminada|em banda/.test(n)) out.tipo = 'mo';
     else if (/apartamento|\bandar\b|duplex|penthouse|cobertura|estudio|\bloft\b/.test(n)) out.tipo = 'ap';
 
+    // Características (opcionais)
+    const c = {};
+    if (/remodelad|renovad|como novo|totalmente recuperad/.test(n)) c['c-cons'] = 'remodelada';
+    if (/para recuperar|para remodelar|precisa de obras|para restauro|necessita de obras/.test(n)) c['c-cons'] = 'obras';
+    if (/garage|parqueamento|lugar de estacionamento|box\b/.test(n)) c['c-gar'] = 'sim';
+    if (/varanda|terraco|jardim|logradouro|quintal/.test(n)) c['c-ext'] = 'sim';
+    if (/sem elevador/.test(n)) c['c-elev'] = 'nao'; else if (/elevador/.test(n)) c['c-elev'] = 'sim';
+    if (/res-do-chao|res do chao|\br\/c\b/.test(n)) c['c-andar'] = 'rc';
+    else if (/ultimo andar|cobertura|penthouse/.test(n)) c['c-andar'] = 'alto';
+    else { const a = n.match(/(\d{1,2})\s*\.?\s*[oº]?\s*andar/); if (a) c['c-andar'] = +a[1] >= 4 ? 'alto' : 'intermedio'; }
+    const y = n.match(/(?:construid[oa] em|ano de construcao:?|construcao de)\s*(\d{4})/);
+    if (y) { const yy = +y[1]; c['c-ano'] = yy < 1960 ? 'antes1960' : yy <= 1990 ? '1960-1990' : yy <= 2010 ? '1991-2010' : 'depois2010'; }
+    out.chars = c;
+
     // Localização: freguesia (de preferência com o concelho também no texto) ou concelho
     const has = k => k && new RegExp('(^|[^a-z])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])').test(n);
     let best = null;
@@ -504,6 +525,9 @@
     if (r.tip) { $('tipologia').value = r.tip; found.push('tipologia'); }
     if (r.estado) { $('estado').value = r.estado; found.push('estado'); }
     if (r.tipo) { $('tipo').value = r.tipo; found.push(r.tipo === 'mo' ? 'moradia' : 'apartamento'); }
+    ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-ext'].forEach(id => { const el = $(id); if (el) el.value = (r.chars || {})[id] || ''; });
+    const nChars = Object.keys(r.chars || {}).length;
+    if (nChars) { found.push(nChars + ' característica' + (nChars > 1 ? 's' : '')); document.querySelector('details.chars').open = true; }
     if (r.zona) { pickZone(r.zona); found.push('localização'); } else missing.push('localização');
     gtag('event', 'avaliador_parse', { found: found.length, missing: missing.join(',') });
     if (!missing.length) {
@@ -529,9 +553,12 @@
     if (munG) {
       if (munG.t) refs.push({ label: 'Todas as casas · concelho de ' + munG.n, v: munG.t, src: 'mun' });
     }
-    // Referência principal: apartamento (se escolhido e publicado) → estado escolhido → total
-    let main = (tipo === 'ap' && refs.find(r => r.src === 'ap')) || refs.find(r => r.src === estado) || refs.find(r => r.src === 't');
-    return { refs, main, ask: preco / area };
+    const av = CASAS.avalFor(DATA, z, tipo);
+    if (av) refs.push(av);
+    // Referência principal: moradia → avaliação bancária de moradias (o INE não publica vendas só de moradias);
+    // apartamento (se publicado) → estado escolhido → total
+    let main = (tipo === 'mo' && av && av.exact && av) || (tipo === 'ap' && refs.find(r => r.src === 'ap')) || refs.find(r => r.src === estado) || refs.find(r => r.src === 't');
+    return { refs, main, av, ask: preco / area };
   }
 
   function verdictFor(d) {
@@ -551,7 +578,14 @@
     $('verdict').className = 'verdict ' + cls;
     $('v-label').textContent = label;
     $('v-big').textContent = fmtPct(d) + (d >= 0 ? ' acima' : ' abaixo') + ' da mediana';
-    $('v-sub').textContent = sub;
+    const chars = CASAS.readChars(tipo), bd = CASAS.band(chars);
+    if (bd) {
+      const lo = r.main.v * bd.lo, hi = r.main.v * bd.hi;
+      const where = r.ask < lo ? fmtPct(r.ask / lo - 1).replace('−', '') + ' abaixo dessa faixa' : r.ask > hi ? fmtPct(r.ask / hi - 1) + ' acima dessa faixa' : 'dentro dessa faixa';
+      $('v-sub').textContent = 'Com as características indicadas (' + CASAS.describe(chars) + '), seria razoável entre ' + fmtEur(lo) + ' e ' + fmtEur(hi) + '/m² (' + fmtEur(Math.round(lo * area / 1000) * 1000) + ' – ' + fmtEur(Math.round(hi * area / 1000) * 1000) + '). O anúncio está ' + where + '.';
+    } else {
+      $('v-sub').textContent = sub + ' Indique as características da casa para afinar.';
+    }
     const pos = Math.max(0, Math.min(100, (d + 0.30) / 0.80 * 100));
     $('gauge-marker').style.left = pos + '%';
     $('gauge-txt').style.transform = pos < 15 ? 'translateX(-10%)' : pos > 85 ? 'translateX(-90%)' : 'translateX(-50%)';
@@ -568,7 +602,9 @@
     $('ref-table').innerHTML = r.refs.map(x =>
       `<tr class="${x === r.main ? 'used' : ''}"><td>${esc(x.label)}${x === r.main ? ' ✓' : ''}</td><td class="num">${fmtEur(x.v)}</td><td class="num">${fmtPct(r.ask / x.v - 1)}</td></tr>`).join('');
     $('adj-note').textContent = 'Valores do INE tal como publicados: mediana das vendas nos 12 meses até ao ' + DATA.periodo + '.'
-      + (tipo === 'mo' ? ' Atenção: o INE não publica preços só de moradias — a mediana inclui apartamentos. Moradias costumam ter preço por m² diferente (muitas vezes mais baixo, por terem mais área).' : '')
+      + (tipo === 'mo' && r.main.src === 'av' ? ' Para moradias usamos a avaliação bancária de moradias do concelho, porque o INE não publica preços de venda só de moradias. A avaliação bancária usa área bruta privativa.' : '')
+      + (tipo === 'mo' && r.main.src !== 'av' ? ' Atenção: o INE não publica preços só de moradias — a mediana inclui apartamentos. Moradias costumam ter preço por m² diferente (muitas vezes mais baixo, por terem mais área).' : '')
+      + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
       + (tipo === 'ap' && !z.g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '');
 
     $('result').style.display = 'block';
@@ -576,6 +612,7 @@
 
     const p = new URLSearchParams({ z: z.cod, p: Math.round(preco), a: area, e: estado, k: tipo || 'x' });
     if (tip) p.set('t', tip);
+    CASAS.toParams(p);
     history.replaceState(null, '', '?' + p.toString());
     gtag('event', 'avaliador_resultado', { zona: z.g.n, diff: Math.round(d * 100), nivel: z.g.l });
   }
@@ -607,6 +644,7 @@
     $('tipologia').value = p.get('t') || '';
     $('estado').value = ['e', 'nv', 't'].includes(p.get('e')) ? p.get('e') : 'e';
     $('tipo').value = p.get('k') === 'mo' ? 'mo' : p.get('k') === 'x' ? '' : 'ap';
+    CASAS.fromParams(p);
     const preco = +p.get('p'), area = +p.get('a');
     if (preco && area) render(z, preco, area, p.get('t') || '', $('estado').value);
   }

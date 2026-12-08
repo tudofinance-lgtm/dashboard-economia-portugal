@@ -12,6 +12,8 @@ Indicadores INE (Estatísticas de preços da habitação ao nível local, Metodo
   0012241 — Idem, por Tipologia do fogo (T0/T1, T2, T3, T4+) — mesma cobertura de freguesias,
             municípios só nas zonas acima.
   0012235 — Idem, só apartamentos (o INE não publica moradias à parte) — mesma cobertura do 0012241.
+  0012248 — Valor mediano de avaliação bancária (€/m²), MENSAL, por município e tipo de construção
+            (Total / Apartamentos / Moradias). Usa-se o mês mais recente com valor (até 3 meses atrás).
 
 Usage: python scripts/fetch_habitacao.py
 """
@@ -33,6 +35,7 @@ INE = "https://www.ine.pt/ine/json_indicador"
 IND_CATEGORIA = "0012234"
 IND_TIPOLOGIA = "0012241"
 IND_APARTAMENTOS = "0012235"
+IND_AVALIACAO = "0012248"   # avaliação bancária mensal por município e tipo de construção
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "habitacao.json")
 
 SESSION = requests.Session()
@@ -95,15 +98,42 @@ def fetch_rows(varcd, period_cod, dim3=None):
     return rows
 
 
+def avaliacao_months():
+    """Últimos 3 meses da avaliação bancária, do mais recente para o mais antigo: [(cod, nome), ...]."""
+    meta = get_json(f"{INE}/pindicaMeta.jsp", {"varcd": IND_AVALIACAO, "lang": "PT"})[0]
+    months = [c for c in flatten_categories(meta)["1"] if re.fullmatch(r"S3A\d{6}", c["categ_cod"])]
+    months.sort(key=lambda c: c["categ_cod"], reverse=True)
+    return [(c["categ_cod"], c["categ_dsg"]) for c in months[:3]]
+
+
+def fetch_avaliacao(geos, months):
+    """g["av"] = {"t"|"ap"|"mo": [valor, "nome do mês"]}, com o mês mais recente que tem valor."""
+    key = {"T": "t", "1": "ap", "2": "mo"}
+    for cod, nome in months:  # do mais recente para o mais antigo: só preenche o que falta
+        for r in fetch_rows(IND_AVALIACAO, cod):
+            g = geos.get(r.get("geocod"))
+            v = num(r.get("valor"))
+            k = key.get(str(r.get("dim_3", "")))
+            if g is not None and v and k:
+                g.setdefault("av", {}).setdefault(k, [v, nome])
+
+
 def build():
     meta = get_json(f"{INE}/pindicaMeta.jsp", {"varcd": IND_CATEGORIA, "lang": "PT"})[0]
     dims = flatten_categories(meta)
     last, prev = latest_periods(dims)
     try:
+        months = avaliacao_months()
+    except Exception as e:
+        log.warning(f"Avaliação bancária indisponível: {e}")
+        months = []
+    try:
         with open(OUT, encoding="utf-8") as f:
-            if json.load(f).get("periodo_cod") == last["categ_cod"] and not os.environ.get("FORCE"):
-                log.info(f"Sem dados novos ({last['categ_dsg']} já está no ficheiro) — nada a fazer.")
-                return None
+            old = json.load(f)
+        same_av = not months or old.get("aval_cod") == months[0][0]
+        if old.get("periodo_cod") == last["categ_cod"] and same_av and not os.environ.get("FORCE"):
+            log.info(f"Sem dados novos ({last['categ_dsg']}; avaliação {old.get('aval_periodo')}) — nada a fazer.")
+            return None
     except (FileNotFoundError, ValueError):
         pass
     log.info(f"Último período: {last['categ_dsg']} | ano anterior: {prev and prev['categ_dsg']}")
@@ -153,6 +183,14 @@ def build():
     except Exception as e:  # apartamentos é um extra — não bloqueia
         log.warning(f"Apartamentos indisponível: {e}")
 
+    if months:
+        try:
+            fetch_avaliacao(geos, months)
+            log.info(f"Avaliação bancária até {months[0][1]}: {sum(1 for g in geos.values() if g.get('av'))} zonas")
+        except Exception as e:  # extra — não bloqueia
+            log.warning(f"Avaliação bancária falhou: {e}")
+            months = []
+
     # Remove zonas sem valor total (INE não publica quando há poucas vendas)
     geos = {k: v for k, v in geos.items() if v.get("t")}
     n_mun = sum(1 for g in geos.values() if g["l"] == 5)
@@ -164,10 +202,12 @@ def build():
     return {
         "atualizado": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "periodo": last["categ_dsg"],
+        "aval_periodo": months[0][1] if months else None,
+        "aval_cod": months[0][0] if months else None,
         "periodo_cod": last["categ_cod"],
         "periodo_ant": prev["categ_dsg"] if prev else None,
         "fonte": "INE, Estatísticas de preços da habitação ao nível local — valor mediano das vendas "
-                 "de alojamentos familiares nos últimos 12 meses (€/m²), indicadores 0012234, 0012241 e 0012235",
+                 "de alojamentos familiares nos últimos 12 meses (€/m²), indicadores 0012234, 0012241 e 0012235; avaliação bancária mensal por município (0012248), Inquérito à avaliação bancária na habitação",
         "geos": geos,
     }
 

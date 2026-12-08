@@ -76,6 +76,10 @@
     .parse-ok{background:#ecfdf5;color:#065f46;display:block}
     .parse-warn{background:#fffbeb;color:#92400e;display:block}
 
+    details.chars{margin:4px 0 14px;border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:#fafbfc}
+    details.chars summary{cursor:pointer;font-weight:700;font-size:.8rem;color:var(--text)}
+    details.chars summary small{font-weight:500;color:var(--muted)}
+    details.chars[open] summary{margin-bottom:10px}
     .suggest{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);z-index:50;max-height:240px;overflow:auto;display:none}
     .suggest div{padding:9px 12px;cursor:pointer;font-size:.82rem;border-bottom:1px solid #f3f4f6}
     .suggest div:hover,.suggest div.sel{background:#eff6ff}
@@ -224,6 +228,7 @@
             </select>
           </div>
         </div>
+        <div id="caracteristicas"></div>
         <button class="btn" type="submit">🏷️ Estimar o valor</button>
         <div id="form-msg" class="parse-msg"></div>
       </form>
@@ -252,7 +257,7 @@
       <div class="range-wrap">
         <div class="range-bar"><div class="range-fill" id="range-fill"></div><div class="gauge-marker" id="mk-list"><span>Anúncio</span></div></div>
         <div class="range-lbl"><span id="r-lo"></span><span id="r-mid"></span><span id="r-hi"></span></div>
-        <p class="hint" style="margin-top:8px">Remodelada, andar alto com elevador, vista, garagem, varanda ou terraço → parte de cima do intervalo. Precisa de obras, rés-do-chão sem exterior, sem elevador em andar alto → parte de baixo.</p>
+        <p class="hint" style="margin-top:8px">A barra mostra o intervalo de ±10% à volta da mediana; a parte azul escura é onde a sua casa deve ficar. Remodelada, andar alto com elevador, garagem ou exterior puxam para cima; obras, rés-do-chão ou andar alto sem elevador puxam para baixo.</p>
       </div>
 
       <h2 style="margin-top:18px">Referências do INE para esta zona <em id="periodo"></em></h2>
@@ -335,7 +340,9 @@
   </div>
 </div>
 
+<script src="js/casas.js"></script>
 <script>
+CASAS.mountChars('caracteristicas');
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -446,18 +453,23 @@
     add('Apartamentos · ' + where, g.ap, 'ap');
     if (tip && g.tp && g.tp[tip]) add(TIP[tip] + ' · ' + where, g.tp[tip], 'tp');
     if (munG && munG.t) refs.push({ label: 'Todas as casas · concelho de ' + munG.n, v: munG.t, src: 'mun' });
-    const main = (tipo === 'ap' && estado === 'e' && refs.find(r => r.src === 'ap')) || refs.find(r => r.src === estado) || refs.find(r => r.src === 't');
-    return { refs, main, munG };
+    const av = CASAS.avalFor(DATA, z, tipo);
+    if (av) refs.push(av);
+    const main = (tipo === 'mo' && av && av.exact && av) || (tipo === 'ap' && estado === 'e' && refs.find(r => r.src === 'ap')) || refs.find(r => r.src === estado) || refs.find(r => r.src === 't');
+    return { refs, main, munG, av };
   }
 
   function render(z, area, tip, estado, tipo) {
     const r = compute(z, area, tip, estado, tipo);
     if (!r.main) { showMsg('form-msg', 'warn', 'O INE não publica valores para esta zona (poucas vendas). Experimente o concelho.'); return; }
     $('form-msg').className = 'parse-msg';
-    const g = z.g, v = r.main.v * area, lo = v * 0.9, hi = v * 1.1, list = listingPrice(v);
+    const g = z.g, chars = CASAS.readChars(tipo), bd = CASAS.band(chars);
+    const med = r.main.v * area;
+    const lo = med * (bd ? bd.lo : 0.9), hi = med * (bd ? bd.hi : 1.1), v = (lo + hi) / 2, list = listingPrice(v);
 
     $('v-big').textContent = fmtEur(r5k(v));
-    $('v-sub').textContent = 'Intervalo provável: ' + fmtEur(r5k(lo)) + ' – ' + fmtEur(r5k(hi)) + ' · ' + String(area).replace('.', ',') + ' m² × ' + fmtEur(r.main.v) + '/m²';
+    $('v-sub').textContent = 'Intervalo provável: ' + fmtEur(r5k(lo)) + ' – ' + fmtEur(r5k(hi)) + ' · ' + String(area).replace('.', ',') + ' m² × ' + fmtEur(r.main.v) + '/m²'
+      + (bd ? ' · ' + bd.txt + ' (' + CASAS.describe(chars) + ')' : ' · indique as características da casa para afinar');
     $('k-list').textContent = fmtEur(list);
     $('k-list-s').textContent = fmtPct(list / v - 1) + ' acima da estimativa · margem para negociar';
     $('k-ref').textContent = fmtEur(r.main.v);
@@ -469,16 +481,20 @@
     } else { $('k-yoy').textContent = '—'; $('k-yoy-s').textContent = 'sem dados do ano anterior'; }
 
     // barra: lo..hi(+10%) com marcador do preço de anúncio
-    const min = lo * 0.95, max = hi * 1.05, pct = x => Math.max(0, Math.min(100, (x - min) / (max - min) * 100));
+    const fLo = med * 0.9, fHi = med * 1.1;
+    const min = fLo * 0.95, max = Math.max(fHi, list) * 1.03, pct = x => Math.max(0, Math.min(100, (x - min) / (max - min) * 100));
     $('range-fill').style.left = pct(lo) + '%'; $('range-fill').style.width = (pct(hi) - pct(lo)) + '%';
     $('mk-list').style.left = pct(list) + '%';
-    $('r-lo').textContent = fmtEur(r5k(lo)); $('r-mid').textContent = fmtEur(r5k(v)); $('r-hi').textContent = fmtEur(r5k(hi));
+    $('r-lo').textContent = fmtEur(r5k(fLo)); $('r-mid').textContent = 'mediana ' + fmtEur(r5k(med)); $('r-hi').textContent = fmtEur(r5k(fHi));
 
     $('periodo').textContent = '· vendas nos 12 meses até ao ' + DATA.periodo;
     $('ref-table').innerHTML = r.refs.map(x =>
       `<tr class="${x === r.main ? 'used' : ''}"><td>${esc(x.label)}${x === r.main ? ' ✓' : ''}</td><td class="num">${fmtEur(x.v)}</td><td class="num">${fmtEur(r5k(x.v * area))}</td></tr>`).join('');
     $('note').textContent = 'Valores do INE tal como publicados.'
-      + (tipo === 'mo' ? ' O INE não publica preços só de moradias — a mediana inclui apartamentos; moradias costumam ter preço por m² diferente.' : '')
+      + (tipo === 'mo' && r.main.src === 'av' ? ' Para moradias usamos a avaliação bancária de moradias do concelho, porque o INE não publica preços de venda só de moradias (área bruta privativa).' : '')
+      + (tipo === 'mo' && r.main.src !== 'av' ? ' O INE não publica preços só de moradias — a mediana inclui apartamentos; moradias costumam ter preço por m² diferente.' : '')
+      + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
+      + (bd ? ' A posição no intervalo segue uma regra simples: cada característica acima da média sobe, cada uma abaixo desce.' : '')
       + (tipo === 'ap' && !g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '');
 
     const com = v * 0.05 * 1.23;
@@ -492,6 +508,7 @@
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
     const p = new URLSearchParams({ z: z.cod, a: area, e: estado, k: tipo });
     if (tip) p.set('t', tip);
+    CASAS.toParams(p);
     history.replaceState(null, '', '?' + p.toString());
     gtag('event', 'vendedor_resultado', { zona: g.n, nivel: g.l });
   }
@@ -517,6 +534,7 @@
     $('tipologia').value = p.get('t') || '';
     $('estado').value = p.get('e') === 'nv' ? 'nv' : 'e';
     $('tipo').value = p.get('k') === 'mo' ? 'mo' : 'ap';
+    CASAS.fromParams(p);
     const area = +p.get('a');
     if (area) render(z, area, $('tipologia').value, $('estado').value, $('tipo').value);
   }

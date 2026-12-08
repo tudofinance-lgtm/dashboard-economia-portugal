@@ -77,6 +77,7 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 
 - Dados: `data/habitacao.json`, gerado por `scripts/fetch_habitacao.py` no workflow mensal `update-habitacao.yml` (dia 5; o INE publica trimestralmente, se não houver trimestre novo não faz nada; `FORCE=1` força)
 - Mostra só os valores do INE tal como publicados (sem ajuste à data de hoje — decisão do Gonçalo, dez 2026)
+- Avaliação bancária: `0012248` (mensal, por município, Total/Apartamentos/Moradias; mês mais recente com valor até 3 meses atrás) → `g.av = {t|ap|mo: [valor, mês]}`; freguesias usam a do concelho; para moradias é a referência principal
 - Indicadores INE: `0012234` (valor mediano vendas €/m², últimos 12 meses, por município/freguesia e Total/Novos/Existentes) e `0012241` (por tipologia), `0012235` (só apartamentos — moradias não existem à parte no INE)
 - A API do INE não tem CORS → o browser nunca chama o INE diretamente, só o JSON em cache
 - Os portais (Idealista, etc.) não são lidos pelo site: o utilizador cola o texto do anúncio e o parsing é feito no browser
@@ -86,4 +87,5 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 - Versão para vendedores do avaliador: mesmos dados (`data/habitacao.json`), estimativa = área × mediana €/m² (apartamentos usados → `ap`; senão usada/nova; senão total), intervalo ±10%
 - Preço de anúncio sugerido ≈ +7% e logo abaixo de um limiar de filtro (ex. 349 000)
 - O script de dados/autocomplete é cópia do de `avaliador-casas.html` — se mudar um, mudar o outro
+- `js/casas.js` (partilhado pelas duas páginas): avaliação bancária da zona, características opcionais (ano, conservação, andar, elevador, garagem, exterior) e faixa dentro do intervalo ±10% (+1/−1 por característica; regra simples, explicada ao utilizador)
 - As duas páginas ligam entre si pelo seletor "Vou comprar / Vou vender"

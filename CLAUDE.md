@@ -75,7 +75,7 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 
 ## Avaliador de Casas (avaliador-casas.html)
 
-- Dados: `data/habitacao.json`, gerado por `scripts/fetch_habitacao.py` no workflow mensal `update-habitacao.yml` (dia 5; o INE publica trimestralmente, se não houver trimestre novo não faz nada; `FORCE=1` força)
+- Dados: `data/habitacao.json`, gerado por `scripts/fetch_habitacao.py` no workflow `update-habitacao.yml` (dias 5, 12 e 20 — o INE às vezes não responde aos runners do GitHub; o INE publica trimestralmente, se não houver trimestre novo não faz nada; `FORCE=1` força)
 - Mostra só os valores do INE tal como publicados (sem ajuste à data de hoje — decisão do Gonçalo, dez 2026)
 - Avaliação bancária: `0012248` (mensal, por município, Total/Apartamentos/Moradias; mês mais recente com valor até 3 meses atrás) → `g.av = {t|ap|mo: [valor, mês]}`; freguesias usam a do concelho; para moradias é a referência principal
 - Indicadores INE: `0012234` (valor mediano vendas €/m², últimos 12 meses, por município/freguesia e Total/Novos/Existentes) e `0012241` (por tipologia), `0012235` (só apartamentos — moradias não existem à parte no INE)

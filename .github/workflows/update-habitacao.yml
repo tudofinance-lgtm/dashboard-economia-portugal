@@ -1,10 +1,11 @@
 name: Update Housing Prices (INE)
 
 # O INE publica os preços da habitação ao nível local uma vez por trimestre.
-# Verifica uma vez por mês; se não houver trimestre novo, não faz nada.
+# Verifica 3 vezes por mês (o site do INE às vezes não responde aos servidores do GitHub);
+# se não houver dados novos (trimestre de vendas ou mês de avaliação bancária), não faz nada.
 on:
   schedule:
-    - cron: '0 8 5 * *'   # dia 5 de cada mês, 08:00 UTC
+    - cron: '0 8 5,12,20 * *'   # dias 5, 12 e 20, 08:00 UTC — se o INE não responder num dia, tenta no seguinte
   workflow_dispatch:        # correr à mão: GitHub → Actions → Run workflow
 
 jobs:

@@ -1,11 +1,8 @@
 /*
  * casas.js — partilhado por avaliador-casas.html e quanto-vale-a-minha-casa.html
  *  - avaliação bancária (INE, mensal, por concelho) para a zona escolhida
- *  - características opcionais da casa e posição dentro do intervalo de mercado
- *
- * A posição no intervalo é uma regra simples e transparente (não é um modelo estatístico):
- * cada característica acima da média soma 1, cada uma abaixo tira 1, e o total escolhe
- * uma faixa dentro do intervalo ±10% à volta da mediana da zona.
+ *  - características opcionais da casa → fator multiplicativo Π exp(β), com β de estudos sobre
+ *    256 mil escrituras em Portugal (Evangelista 2019/2020). Ver comentários junto de B, AGE e EPC.
  */
 window.CASAS = (function () {
   'use strict';
@@ -24,7 +21,7 @@ window.CASAS = (function () {
 
   const CHARS_HTML = `
     <details class="chars">
-      <summary>➕ Características da casa <small>(opcional — afinam o resultado)</small></summary>
+      <summary>➕ Características da casa <small>(opcional — afinam o resultado com base num estudo de 256 mil vendas)</small></summary>
       <div class="row">
         <div class="field"><label for="c-ano">Ano de construção</label>
           <select id="c-ano"><option value="">Não sei</option><option value="antes1960">Antes de 1960</option><option value="1960-1990">1960 a 1990</option><option value="1991-2010">1991 a 2010</option><option value="depois2010">Depois de 2010</option></select></div>
@@ -33,62 +30,104 @@ window.CASAS = (function () {
       </div>
       <div class="row">
         <div class="field"><label for="c-andar">Andar</label>
-          <select id="c-andar"><option value="">Não sei / moradia</option><option value="rc">Rés-do-chão</option><option value="intermedio">Intermédio</option><option value="alto">Alto / último</option></select></div>
+          <select id="c-andar"><option value="">Não sei / moradia</option><option value="rc">Rés-do-chão</option><option value="intermedio">1.º a 3.º</option><option value="alto">4.º ou acima</option></select></div>
         <div class="field"><label for="c-elev">Elevador</label>
           <select id="c-elev"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
       </div>
-      <div class="field"><label for="c-ce">Certificado energético</label>
-        <select id="c-ce"><option value="">Não sei</option><option value="A+">A+</option><option value="A">A</option><option value="B">B</option><option value="B-">B−</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option></select></div>
       <div class="row">
         <div class="field"><label for="c-gar">Garagem / lugar</label>
           <select id="c-gar"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
-        <div class="field"><label for="c-ext">Varanda, terraço ou jardim</label>
-          <select id="c-ext"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
+        <div class="field"><label for="c-clim">Aquecimento central / AC</label>
+          <select id="c-clim"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="c-pisc">Piscina (própria ou do condomínio)</label>
+          <select id="c-pisc"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
+        <div class="field"><label for="c-cond">Condomínio fechado</label>
+          <select id="c-cond"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="c-vista">Vista</label>
+          <select id="c-vista"><option value="">Não sei / normal</option><option value="boa">Boa vista</option><option value="excecional">Vista excecional (mar, rio, cidade)</option></select></div>
+        <div class="field"><label for="c-ce">Certificado energético</label>
+          <select id="c-ce"><option value="">Não sei</option><option value="A+">A+</option><option value="A">A</option><option value="B">B</option><option value="B-">B−</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option></select></div>
       </div>
     </details>`;
 
-  const IDS = ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-ext', 'c-ce'];
-  const URLKEY = { 'c-ano': 'ca', 'c-cons': 'cc', 'c-andar': 'cn', 'c-elev': 'cl', 'c-gar': 'cg', 'c-ext': 'cx', 'c-ce': 'ce' };
+  const IDS = ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-clim', 'c-pisc', 'c-cond', 'c-vista', 'c-ce'];
+  const URLKEY = { 'c-ano': 'ca', 'c-cons': 'cc', 'c-andar': 'cn', 'c-elev': 'cl', 'c-gar': 'cg', 'c-clim': 'cm', 'c-pisc': 'cp', 'c-cond': 'cd', 'c-vista': 'cv', 'c-ce': 'ce' };
 
   function mountChars(id) { const el = document.getElementById(id); if (el) el.innerHTML = CHARS_HTML; }
   const val = id => (document.getElementById(id) || {}).value || '';
 
-  function readChars(tipo, estado) {
-    const ano = val('c-ano'), cons = val('c-cons'), andar = tipo === 'mo' ? '' : val('c-andar'),
-      elev = val('c-elev'), gar = val('c-gar'), ext = val('c-ext');
-    const plus = [], minus = [];
-    if (cons === 'remodelada') plus.push('remodelada');
-    if (cons === 'obras') minus.push('precisa de obras');
-    // Idade: casas novas já são comparadas com a mediana das novas (não contar duas vezes).
-    // Sem penalização para prédios antigos: Leal et al. (2025) não encontram efeito forte da idade
-    // em Lisboa e a literatura que citam aponta para uma relação em U (muito novos e muito antigos valem mais).
-    if (ano === 'depois2010' && estado !== 'nv') plus.push('construção recente');
-    if (andar === 'rc') minus.push('rés-do-chão');
-    if (andar === 'alto' && elev === 'sim') plus.push('andar alto com elevador');
-    if (andar === 'alto' && elev === 'nao') minus.push('andar alto sem elevador');
-    if (gar === 'sim') plus.push('garagem');
-    if (ext === 'sim') plus.push('exterior (varanda/terraço/jardim)');
-    const filled = IDS.filter(i => i !== 'c-ce').some(i => val(i));
-    return { filled, plus, minus, score: plus.length - minus.length };
+  /*
+   * Coeficientes β de ln(preço) — Evangelista (2019), tese de doutoramento, Universidade de Évora,
+   * Apêndice V (modelo base), 256 145 escrituras 2009–2013 (IMT + IMI + ADENE). Prémio = exp(β) − 1.
+   * Segmentos: ap_e apartamentos usados (Tab. 4.1, n=149 920), ap_nv apartamentos novos (n=59 410),
+   * mo_e moradias usadas (n=33 282), mo_nv moradias novas (n=13 533).
+   * null = variável não estimada nesse segmento → usa-se o valor indicado em FALLBACK (assinalado ao utilizador).
+   */
+  const B = {
+    gar:   { ap_e: 0.057, ap_nv: null,  mo_e: 0.089, mo_nv: 0.039 },   // DPARKING / DPRIVPARK (moradias usadas: garagem individual)
+    nolift:{ ap_e: -0.071, ap_nv: null, mo_e: null,  mo_nv: null },    // DABSLIFT: sem elevador em prédio com mais de 3 pisos
+    clim:  { ap_e: 0.079, ap_nv: 0.070, mo_e: 0.095, mo_nv: 0.071 },   // DCSYSTEM: aquecimento central e/ou AC
+    pisc:  { ap_e: 0.153, ap_nv: 0.169, mo_e: 0.240, mo_nv: 0.271 },   // DSWIMM
+    cond:  { ap_e: 0.058, ap_nv: 0.065, mo_e: null,  mo_nv: 0.071 },   // DCOND: condomínio fechado
+    vboa:  { ap_e: 0.100, ap_nv: 0.063, mo_e: 0.145, mo_nv: 0.098 },   // DSCENIC2
+    vexc:  { ap_e: 0.266, ap_nv: 0.142, mo_e: 0.248, mo_nv: 0.131 },   // DSCENIC3
+    obras: { ap_e: null,  ap_nv: null,  mo_e: null,  mo_nv: -0.147 }   // DBADCONSERVATION (só estimado em moradias novas)
+  };
+  const FALLBACK = { gar: { ap_nv: 'ap_e' }, nolift: { ap_nv: 'ap_e' }, cond: { mo_e: 'mo_nv' }, obras: { ap_e: 'mo_nv', ap_nv: 'mo_nv', mo_e: 'mo_nv' } };
+  // Época de construção (só casas usadas), face a 1991–2010 = 0. Combina as dummies de período (DCONSTP, base: depois de 2006)
+  // com √idade (SQRTDWELLTRANSA: −0,030 apart., −0,015 moradias), com idades médias de cada classe em 2026 (8, 25, 51, 85 anos).
+  const AGE = { ap: { depois2010: 0.178, '1960-1990': -0.106, antes1960: -0.158 }, mo: { depois2010: 0.121, '1960-1990': -0.111, antes1960: -0.285 } };
+  // Certificado energético — Evangelista, Ramalho & Andrade e Silva (2020), Energy Economics 86, Tabela 2, face à classe C.
+  // Coeficientes não significativos (p ≥ 0,05) ou de sinal contrário ao esperado (D em apartamentos novos) = 0.
+  const EPC = {
+    ap_e:  { 'A+': 0.236, A: 0.207, B: 0.150, 'B-': 0.075, C: 0, D: -0.014, E: 0, F: -0.028, G: 0 },
+    ap_nv: { 'A+': 0.229, A: 0.204, B: 0.135, 'B-': 0.057, C: 0, D: 0, E: -0.036, F: 0, G: 0 },
+    mo_e:  { 'A+': 0, A: 0, B: 0, 'B-': 0.022, C: 0, D: -0.033, E: -0.041, F: -0.059, G: -0.076 },
+    mo_nv: { 'A+': 0.088, A: 0.077, B: 0.048, 'B-': 0, C: 0, D: 0, E: -0.050, F: -0.046, G: -0.124 }
+  };
+  const CAP = [0.70, 1.50];   // limite ao fator total, para evitar somas extremas
+
+  function seg(tipo, estado) { return (tipo === 'mo' ? 'mo' : 'ap') + '_' + (estado === 'nv' ? 'nv' : 'e'); }
+  function coef(name, sg) {
+    const v = B[name][sg];
+    if (v !== null && v !== undefined) return { b: v, aprox: false };
+    const fb = (FALLBACK[name] || {})[sg];
+    return fb ? { b: B[name][fb], aprox: true } : null;
   }
 
-  // Faixa dentro do intervalo ±10% (multiplicadores sobre a mediana)
-  function band(c) {
-    if (!c || !c.filled) return null;
-    const s = c.score;
-    if (s >= 2) return { lo: 1.03, hi: 1.10, txt: 'parte de cima do intervalo' };
-    if (s === 1) return { lo: 1.00, hi: 1.07, txt: 'metade de cima do intervalo' };
-    if (s === 0) return { lo: 0.97, hi: 1.03, txt: 'meio do intervalo (perto da mediana)' };
-    if (s === -1) return { lo: 0.93, hi: 1.00, txt: 'metade de baixo do intervalo' };
-    return { lo: 0.90, hi: 0.97, txt: 'parte de baixo do intervalo' };
+  // Fator total = Π exp(β) das características indicadas (cada uma face a "não tem" / à média)
+  function adjust(tipo, estado) {
+    const sg = seg(tipo, estado), items = [];
+    const add = (txt, name) => { const c = coef(name, sg); if (c) items.push({ txt, b: c.b, aprox: c.aprox }); };
+    const ano = val('c-ano'), cons = val('c-cons'), andar = tipo === 'mo' ? '' : val('c-andar'), elev = val('c-elev');
+    if (estado !== 'nv' && ano && ano !== '1991-2010') {
+      if (cons === 'remodelada' && ano !== 'depois2010') items.push({ txt: 'construção ' + ano.replace('antes', 'antes de ').replace('depois', 'depois de ') + ', remodelada (sem penalização)', b: 0, aprox: true });
+      else items.push({ txt: 'construção ' + ano.replace('antes', 'antes de ').replace('depois', 'depois de '), b: AGE[tipo === 'mo' ? 'mo' : 'ap'][ano], aprox: false });
+    }
+    if (cons === 'obras') add('precisa de obras', 'obras');
+    if (andar === 'alto' && elev === 'nao') add('4.º andar ou acima sem elevador', 'nolift');
+    if (val('c-gar') === 'sim') add('garagem', 'gar');
+    if (val('c-clim') === 'sim') add('aquecimento central/AC', 'clim');
+    if (val('c-pisc') === 'sim') add('piscina', 'pisc');
+    if (val('c-cond') === 'sim') add('condomínio fechado', 'cond');
+    if (val('c-vista') === 'boa') add('boa vista', 'vboa');
+    if (val('c-vista') === 'excecional') add('vista excecional', 'vexc');
+    const ce = val('c-ce');
+    if (ce && EPC[sg][ce] !== undefined && ce !== 'C') items.push({ txt: 'certificado ' + ce, b: EPC[sg][ce], aprox: false, epc: true });
+    let f = items.reduce((m, it) => m * Math.exp(it.b), 1);
+    const capped = f < CAP[0] || f > CAP[1];
+    f = Math.min(CAP[1], Math.max(CAP[0], f));
+    return { f, items: items.filter(it => it.b !== 0 || it.aprox), any: items.length > 0, capped, ce };
   }
 
-  function describe(c) {
-    if (!c || !c.filled) return '';
-    const parts = [];
-    if (c.plus.length) parts.push('a favor: ' + c.plus.join(', '));
-    if (c.minus.length) parts.push('contra: ' + c.minus.join(', '));
-    return parts.length ? parts.join(' · ') : 'sem características que afastem a casa da mediana';
+  const pct = b => { const x = (Math.exp(b) - 1) * 100; return (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + '%'; };
+  function describe(a) {
+    if (!a || !a.items.length) return '';
+    return a.items.map(it => it.txt + ' ' + pct(it.b) + (it.aprox && it.b ? '*' : '')).join(', ');
   }
 
   function toParams(p) { IDS.forEach(i => { const v = val(i); if (v) p.set(URLKEY[i], v); }); }
@@ -96,24 +135,6 @@ window.CASAS = (function () {
     let any = false;
     IDS.forEach(i => { const v = p.get(URLKEY[i]); const el = document.getElementById(i); if (v && el) { el.value = v; any = true; } });
     if (any) { const d = document.querySelector('details.chars'); if (d) d.open = true; }
-  }
-
-  // Certificado energético — Evangelista, Ramalho & Andrade e Silva (2020), Energy Economics 86, 104699,
-  // Tabela 2: coeficientes de ln(preço) face à classe C, 256 145 escrituras 2009–2013 (dados AT + ADENE).
-  // Prémio = exp(β) − 1. Coeficientes sem significância estatística (p ≥ 0,05) ou de sinal contrário
-  // ao esperado (D em apartamentos novos) entram como 0.
-  const EPC = {
-    ap_e:  { 'A+': 0.236, A: 0.207, B: 0.150, 'B-': 0.075, C: 0, D: -0.014, E: 0, F: -0.028, G: 0 },
-    ap_nv: { 'A+': 0.229, A: 0.204, B: 0.135, 'B-': 0.057, C: 0, D: 0, E: -0.036, F: 0, G: 0 },
-    mo_e:  { 'A+': 0, A: 0, B: 0, 'B-': 0.022, C: 0, D: -0.033, E: -0.041, F: -0.059, G: -0.076 },
-    mo_nv: { 'A+': 0.088, A: 0.077, B: 0.048, 'B-': 0, C: 0, D: 0, E: -0.050, F: -0.046, G: -0.124 }
-  };
-  function energy(tipo, estado) {
-    const ce = val('c-ce');
-    if (!ce) return { f: 1, ce: '' };
-    const seg = (tipo === 'mo' ? 'mo' : 'ap') + '_' + (estado === 'nv' ? 'nv' : 'e');
-    const b = (EPC[seg] || {})[ce] || 0;
-    return { f: Math.exp(b), ce, pct: Math.exp(b) - 1 };
   }
 
   // Referência principal — mesma regra nas duas páginas:
@@ -129,8 +150,5 @@ window.CASAS = (function () {
       || f('t');
   }
 
-  // Multiplicador central da faixa (1 = mediana): ≈ ±3,5% por ponto, no máximo ±6,5%
-  function factor(bd) { return bd ? (bd.lo + bd.hi) / 2 : 1; }
-
-  return { avalFor, mountChars, readChars, band, describe, toParams, fromParams, pickMain, factor, energy, EPC };
+  return { avalFor, mountChars, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, CAP };
 })();

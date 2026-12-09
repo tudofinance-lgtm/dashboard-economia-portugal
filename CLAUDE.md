@@ -86,10 +86,11 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 
 - Versão para vendedores do avaliador: mesmos dados (`data/habitacao.json`), estimativa = área × referência €/m² × fator das características, intervalo ±10%
 - Referência principal (igual nas duas páginas, `CASAS.pickMain`): moradia → avaliação bancária de moradias; nova → mediana das novas; senão tipologia → apartamentos → usadas → todas
-- Fórmula: referência ajustada = R (INE, `pickMain`) × Fc (características: pontos +1/−1 → centro da faixa ≈ ±3,5%/ponto, máx. ±6,5% — indicativo, sem estudo) × Fe (certificado energético)
-- Fe = exp(β) da Tabela 2 de Evangelista, Ramalho & Andrade e Silva (2020), Energy Economics 86 — por segmento ap/mo × usada/nova, face à classe C; coeficientes não significativos = 0 (`CASAS.EPC`)
-- Idade: sem penalização para prédios antigos (Leal et al. 2025, efeito em U); 'depois de 2010' só conta em casas usadas (as novas já usam a mediana das novas)
+- Fórmula: referência ajustada = R (INE, `pickMain`) × Π exp(β) das características indicadas (limite 0,70–1,50); intervalo ±10% à volta da referência ajustada
+- β (`CASAS.B`, `CASAS.AGE`): Evangelista (2019), tese doutoramento Univ. Évora, Apêndice V — garagem, sem elevador (>3 pisos), aquecimento central/AC, piscina, condomínio fechado, vista boa/excecional, obras (só moradias novas; resto aproximado), época de construção (dummies + √idade, face a 1991–2010, só casas usadas; remodelada anula a penalização)
+- Certificado energético (`CASAS.EPC`): Evangelista, Ramalho & Andrade e Silva (2020), Energy Economics 86, Tabela 2, face à classe C; não significativos = 0
+- Sem estudo e por isso sem efeito: andar/rés-do-chão, varanda/terraço/jardim
 - Preço de anúncio sugerido ≈ +7% e logo abaixo de um limiar de filtro (ex. 349 000)
 - O script de dados/autocomplete é cópia do de `avaliador-casas.html` — se mudar um, mudar o outro
-- `js/casas.js` (partilhado pelas duas páginas): avaliação bancária da zona, características opcionais (ano, conservação, andar, elevador, garagem, exterior) e faixa dentro do intervalo ±10% (+1/−1 por característica; regra simples, explicada ao utilizador)
+- `js/casas.js` (partilhado pelas duas páginas): avaliação bancária da zona, regra da referência principal e ajuste das características (coeficientes com fonte)
 - As duas páginas ligam entre si pelo seletor "Vou comprar / Vou vender"

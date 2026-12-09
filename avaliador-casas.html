@@ -479,7 +479,11 @@ CASAS.mountChars('caracteristicas');
     if (/remodelad|renovad|como novo|totalmente recuperad/.test(n)) c['c-cons'] = 'remodelada';
     if (/para recuperar|para remodelar|precisa de obras|para restauro|necessita de obras/.test(n)) c['c-cons'] = 'obras';
     if (/garage|parqueamento|lugar de estacionamento|box\b/.test(n)) c['c-gar'] = 'sim';
-    if (/varanda|terraco|jardim|logradouro|quintal/.test(n)) c['c-ext'] = 'sim';
+    if (/piscina/.test(n)) c['c-pisc'] = 'sim';
+    if (/condominio fechado|condominio privado/.test(n)) c['c-cond'] = 'sim';
+    if (/ar condicionado|aquecimento central|climatizacao|bomba de calor|piso radiante|\bac\b/.test(n)) c['c-clim'] = 'sim';
+    if (/vista (de |para o |para a |sobre o |sobre a )?(mar|rio|tejo|douro|oceano)|vista mar|frente mar|vistas panoramicas|vista panoramica/.test(n)) c['c-vista'] = 'excecional';
+    else if (/boa vista|vistas desafogadas|vista desafogada|com vista/.test(n)) c['c-vista'] = 'boa';
     if (/sem elevador/.test(n)) c['c-elev'] = 'nao'; else if (/elevador/.test(n)) c['c-elev'] = 'sim';
     if (/res-do-chao|res do chao|\br\/c\b/.test(n)) c['c-andar'] = 'rc';
     else if (/ultimo andar|cobertura|penthouse/.test(n)) c['c-andar'] = 'alto';
@@ -527,7 +531,7 @@ CASAS.mountChars('caracteristicas');
     if (r.tip) { $('tipologia').value = r.tip; found.push('tipologia'); }
     if (r.estado) { $('estado').value = r.estado; found.push('estado'); }
     if (r.tipo) { $('tipo').value = r.tipo; found.push(r.tipo === 'mo' ? 'moradia' : 'apartamento'); }
-    ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-ext', 'c-ce'].forEach(id => { const el = $(id); if (el) el.value = (r.chars || {})[id] || ''; });
+    ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-clim', 'c-pisc', 'c-cond', 'c-vista', 'c-ce'].forEach(id => { const el = $(id); if (el) el.value = (r.chars || {})[id] || ''; });
     const nChars = Object.keys(r.chars || {}).length;
     if (nChars) { found.push(nChars + ' característica' + (nChars > 1 ? 's' : '')); document.querySelector('details.chars').open = true; }
     if (r.zona) { pickZone(r.zona); found.push('localização'); } else missing.push('localização');
@@ -575,10 +579,10 @@ CASAS.mountChars('caracteristicas');
     const r = compute(z, preco, area, tip, estado, tipo);
     if (!r.main) { showMsg('form-msg', 'warn', 'O INE não publica valores para esta zona (poucas vendas). Experimente o concelho.'); return; }
     $('form-msg').className = 'parse-msg';
-    const chars = CASAS.readChars(tipo, estado), bd = CASAS.band(chars), f = CASAS.factor(bd), en = CASAS.energy(tipo, estado);
-    const adjusted = !!(bd || en.ce);
-    const ref = r.main.v * f * en.f;                  // referência × características × certificado energético
-    const lo = r.main.v * en.f * (bd ? bd.lo : 0.9), hi = r.main.v * en.f * (bd ? bd.hi : 1.1);
+    const adj = CASAS.adjust(tipo, estado), f = adj.f;
+    const adjusted = adj.items.length > 0;
+    const ref = r.main.v * f;                         // referência × Π exp(β) das características
+    const lo = ref * 0.9, hi = ref * 1.1;
     const pctf = x => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1).replace('.', ',') + '%';
     const d = r.ask / ref - 1;
     const [cls, label, sub] = verdictFor(d);
@@ -587,8 +591,7 @@ CASAS.mountChars('caracteristicas');
     $('v-big').textContent = fmtPct(d) + (d >= 0 ? ' acima' : ' abaixo') + (adjusted ? ' do valor esperado' : ' da mediana');
     $('v-sub').textContent = adjusted
       ? 'Mediana ' + fmtEur(r.main.v) + '/m² (' + r.main.label + ')'
-        + (bd ? ' · características ' + pctf(f - 1) + ' (' + CASAS.describe(chars) + ')' : '')
-        + (en.ce ? ' · certificado ' + en.ce + ' ' + pctf(en.f - 1) : '')
+        + ' × características ' + pctf(f - 1) + (adj.capped ? ' (limitado)' : '') + ' (' + CASAS.describe(adj) + ')'
         + ' → ' + fmtEur(ref) + '/m². Faixa razoável: ' + fmtEur(lo) + ' a ' + fmtEur(hi) + '/m².'
       : sub + ' Indique as características da casa para afinar.';
     const pos = Math.max(0, Math.min(100, (d + 0.30) / 0.80 * 100));
@@ -599,7 +602,7 @@ CASAS.mountChars('caracteristicas');
     $('k-ask').textContent = fmtEur(r.ask);
     $('k-ask-s').textContent = fmtEur(preco) + ' ÷ ' + String(area).replace('.', ',') + ' m²';
     $('k-ref').textContent = fmtEur(ref);
-    $('k-ref-s').textContent = adjusted ? 'mediana ' + fmtEur(r.main.v) + ' ajustada (características/certificado) · ' + r.main.label : r.main.label;
+    $('k-ref-s').textContent = adjusted ? 'mediana ' + fmtEur(r.main.v) + ' ajustada pelas características · ' + r.main.label : r.main.label;
     $('k-val').textContent = fmtEur(Math.round(ref * area / 1000) * 1000);
     $('k-val-s').textContent = (adjusted ? 'faixa razoável ' : 'intervalo indicativo ') + fmtEur(Math.round(lo * area / 1000) * 1000).replace(' €', '') + '–' + fmtEur(Math.round(hi * area / 1000) * 1000);
 
@@ -611,8 +614,7 @@ CASAS.mountChars('caracteristicas');
       + (tipo === 'mo' && r.main.src !== 'av' ? ' Atenção: o INE não publica preços só de moradias — a mediana inclui apartamentos. Moradias costumam ter preço por m² diferente (muitas vezes mais baixo, por terem mais área).' : '')
       + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
       + (tipo === 'ap' && !z.g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '')
-      + (en.ce ? ' Ajuste do certificado energético: Evangelista, Ramalho e Andrade e Silva (2020), 256 mil escrituras em Portugal, face à classe C.' : '')
-      + (bd ? ' As restantes características seguem uma regra indicativa (±3,5% por ponto, máx. ±6,5%), sem estudo que a calibre.' : '');
+      + (adjusted ? ' Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') : '');
 
     $('result').style.display = 'block';
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });

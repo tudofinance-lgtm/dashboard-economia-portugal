@@ -344,7 +344,7 @@
   </div>
 </div>
 
-<script src="js/casas.js"></script>
+<script src="js/casas.js?v=202612091558"></script>
 <script>
 CASAS.mountChars('caracteristicas');
 (function () {
@@ -374,7 +374,7 @@ CASAS.mountChars('caracteristicas');
         });
       }
       $('fonte').textContent = 'Fonte: ' + d.fonte + '. Último período: ' + d.periodo + '. Atualizado automaticamente a partir do INE.';
-      loadFromUrl();
+      try { loadFromUrl(); } catch (e) { console.error(e); }
     })
     .catch(() => {
       showMsg('form-msg', 'warn', 'Os dados do INE ainda não estão disponíveis. Tente novamente dentro de alguns minutos.');

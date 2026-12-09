@@ -93,5 +93,5 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 - Área: tudo em ÁREA BRUTA PRIVATIVA (INE, avaliação bancária e tese usam esta). Campo `area-tipo` (b/u); área útil convertida ÷ 0,85 (`CASAS.areaBruta`, regra prática); o parser do anúncio prefere a área bruta
 - Preço de anúncio sugerido ≈ +7% e logo abaixo de um limiar de filtro (ex. 349 000)
 - O script de dados/autocomplete é cópia do de `avaliador-casas.html` — se mudar um, mudar o outro
-- `js/casas.js` (partilhado pelas duas páginas): avaliação bancária da zona, regra da referência principal e ajuste das características (coeficientes com fonte)
+- `js/casas.js` (partilhado pelas duas páginas): avaliação bancária da zona, regra da referência principal e ajuste das características (coeficientes com fonte). **Sempre que mudar este ficheiro, atualizar o `?v=` no `<script src="js/casas.js?v=...">` das duas páginas** (o CDN/browser guarda-o 4 h e a página nova com o JS antigo parte)
 - As duas páginas ligam entre si pelo seletor "Vou comprar / Vou vender"

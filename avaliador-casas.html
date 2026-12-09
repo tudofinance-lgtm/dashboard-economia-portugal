@@ -445,10 +445,14 @@ CASAS.mountChars('caracteristicas');
     let m;
     // "€ 950 000 210 m²" → apanha grupos a mais; corta grupos de 3 dígitos do fim até ser plausível
     const fit = str => { const parts = str.split(/[. ]/); for (let k = parts.length; k >= 1; k--) { const v = toNum(parts.slice(0, k).join('')); if (v <= 20000000) return v; } return NaN; };
-    while ((m = reP1.exec(t))) prices.push(toNum(m[1]));
-    while ((m = reP2.exec(t))) prices.push(fit(m[1]));
-    const plaus = prices.filter(v => v >= 20000 && v <= 20000000);
-    if (plaus.length) out.preco = Math.max(...plaus);
+    // Guarda a posição e o contexto: o preço pedido é o primeiro valor plausível do anúncio;
+    // ignoram-se preços anteriores/descidas ("baixou de 500.000 €"), prestações e valores por m²
+    const skipCtx = /anterior|baixou|desceu|reduzid|antes|era de|poupa|desconto|prestac|mensal|\/mes|por mes|sinal|entrada|imi|condominio/;
+    const ctxOk = idx => !skipCtx.test(norm(t.slice(Math.max(0, idx - 30), idx)));
+    while ((m = reP1.exec(t))) if (ctxOk(m.index)) prices.push({ v: toNum(m[1]), i: m.index });
+    while ((m = reP2.exec(t))) if (ctxOk(m.index)) prices.push({ v: fit(m[1]), i: m.index });
+    const plaus = prices.filter(x => x.v >= 20000 && x.v <= 20000000).sort((x, y) => x.i - y.i);
+    if (plaus.length) out.preco = plaus[0].v;
 
     // Área: bruta (é a que o INE usa) > sem indicação (nos portais costuma ser a bruta) > útil
     const areas = [];

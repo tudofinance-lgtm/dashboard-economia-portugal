@@ -341,7 +341,7 @@
   </div>
 </div>
 
-<script src="js/casas.js?v=202612091558"></script>
+<script src="js/casas.js?v=202612091630"></script>
 <script>
 CASAS.mountChars('caracteristicas');
 (function () {
@@ -572,7 +572,7 @@ CASAS.mountChars('caracteristicas');
     if (av) refs.push(av);
     // Referência principal: moradia → avaliação bancária de moradias (o INE não publica vendas só de moradias);
     // apartamento (se publicado) → estado escolhido → total
-    const main = CASAS.pickMain(refs, tipo, estado, av);
+    const main = CASAS.pickMain(refs, tipo, estado, av, { g, mun: munG, where, tip });
     return { refs, main, av, ask: preco / area };
   }
 
@@ -618,13 +618,14 @@ CASAS.mountChars('caracteristicas');
 
     $('periodo').textContent = '· vendas nos 12 meses até ao ' + DATA.periodo;
     $('ref-head').textContent = adjusted ? 'Anúncio vs. (ajustado)' : 'Anúncio vs.';
-    $('ref-table').innerHTML = r.refs.map(x =>
+    $('ref-table').innerHTML = (r.refs.includes(r.main) ? r.refs : [r.main, ...r.refs]).map(x =>
       `<tr class="${x === r.main ? 'used' : ''}"><td>${esc(x.label)}${x === r.main ? ' ✓' : ''}</td><td class="num">${fmtEur(x.v)}</td><td class="num">${fmtPct(r.ask / (x.v * f) - 1)}</td></tr>`).join('');
     $('adj-note').textContent = 'Valores do INE tal como publicados: mediana das vendas nos 12 meses até ao ' + DATA.periodo + '.'
+      + (r.main.src === 'comb' ? ' A referência parte da mediana de todas as casas e aplica as diferenças que o INE publica para a mesma zona (apartamentos, novas/usadas, tipologia).' + (r.main.mun ? ' ¹ rácio do concelho (a freguesia não tem esse valor).' : '') : '')
       + (tipo === 'mo' && r.main.src === 'av' ? ' Para moradias usamos a avaliação bancária de moradias do concelho, porque o INE não publica preços de venda só de moradias. A avaliação bancária usa área bruta privativa.' : '')
       + (tipo === 'mo' && r.main.src !== 'av' ? ' Atenção: o INE não publica preços só de moradias — a mediana inclui apartamentos. Moradias costumam ter preço por m² diferente (muitas vezes mais baixo, por terem mais área).' : '')
       + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
-      + (tipo === 'ap' && !z.g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '')
+      + (tipo === 'ap' && !(r.main.fat || []).some(x => x.k === 'ap') && !z.g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '')
       + (adjusted ? ' Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') : '');
 
     $('result').style.display = 'block';

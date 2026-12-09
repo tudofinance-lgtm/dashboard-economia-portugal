@@ -145,14 +145,32 @@ window.CASAS = (function () {
   // Referência principal — mesma regra nas duas páginas:
   // moradia → avaliação bancária de moradias do concelho (o INE não publica vendas só de moradias)
   // casa nova → mediana das novas; senão tipologia indicada → apartamentos → usadas → todas
-  function pickMain(refs, tipo, estado, av) {
-    const f = src => refs.find(r => r.src === src);
-    return (tipo === 'mo' && av && av.exact && av)
-      || (estado === 'nv' && f('nv'))
-      || f('tp')
-      || (tipo === 'ap' && f('ap'))
-      || (estado === 'e' && f('e'))
-      || f('t');
+  // Referência principal.
+  // Moradia → avaliação bancária de moradias do concelho (o INE não publica vendas só de moradias).
+  // Resto → mediana de todas as casas da zona × rácios publicados pelo INE para a mesma zona:
+  //   tipo (apartamentos ÷ todas) × estado (novas ou usadas ÷ todas) × tipologia (Tn ÷ todas).
+  // Se a freguesia não tiver um rácio, usa-se o do concelho. Sem nenhum rácio → mediana de todas as casas.
+  const TIPN = { '1': 'T0/T1', '2': 'T2', '3': 'T3', '4': 'T4+' };
+  function pickMain(refs, tipo, estado, av, ctx) {
+    if (tipo === 'mo' && av && av.exact) return av;
+    const tRef = refs.find(r => r.src === 't');
+    if (!tRef) return refs[0] || null;
+    const g = ctx.g, mun = ctx.mun;
+    const ratio = get => {
+      const a = get(g); if (a && g.t) return { r: a / g.t, mun: false };
+      const b = mun && get(mun); if (b && mun.t) return { r: b / mun.t, mun: true };
+      return null;
+    };
+    const fat = [];
+    const addF = (k, txt, get) => { const x = ratio(get); if (x) fat.push({ k, txt, r: x.r, mun: x.mun }); };
+    if (tipo === 'ap') addF('ap', 'apartamentos', x => x.ap);
+    if (estado === 'nv') addF('nv', 'novas', x => x.nv);
+    else if (estado === 'e') addF('e', 'usadas', x => x.e);
+    if (ctx.tip) addF('tp', TIPN[ctx.tip], x => x.tp && x.tp[ctx.tip]);
+    if (!fat.length) return tRef;
+    const v = fat.reduce((p, x) => p * x.r, g.t);
+    const desc = fat.map(x => x.txt + ' ' + (x.r >= 1 ? '+' : '−') + Math.abs((x.r - 1) * 100).toFixed(0) + '%' + (x.mun ? '¹' : '')).join(', ');
+    return { v, src: 'comb', fat, label: 'Todas as casas · ' + ctx.where + ', ajustada a ' + desc, mun: fat.some(x => x.mun) };
   }
 
   return { avalFor, mountChars, areaBruta, UTIL_BRUTA, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, CAP };

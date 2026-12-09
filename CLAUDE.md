@@ -85,7 +85,7 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 ## Quanto vale a minha casa (quanto-vale-a-minha-casa.html)
 
 - Versão para vendedores do avaliador: mesmos dados (`data/habitacao.json`), estimativa = área × referência €/m² × fator das características, intervalo ±10%
-- Referência principal (igual nas duas páginas, `CASAS.pickMain`): moradia → avaliação bancária de moradias; nova → mediana das novas; senão tipologia → apartamentos → usadas → todas
+- Referência principal (igual nas duas páginas, `CASAS.pickMain`): moradia → avaliação bancária de moradias do concelho; senão R = mediana todas as casas da zona × (apartamentos÷todas, se ap) × (novas÷todas ou usadas÷todas) × (Tn÷todas, se tipologia). Rácios da própria zona; se a freguesia não tiver, usa o do concelho (¹). Sem rácios → todas as casas
 - Fórmula: referência ajustada = R (INE, `pickMain`) × Π exp(β) das características indicadas (limite 0,70–1,50); intervalo ±10% à volta da referência ajustada
 - β (`CASAS.B`, `CASAS.AGE`): Evangelista (2019), tese doutoramento Univ. Évora, Apêndice V — garagem, sem elevador (>3 pisos), aquecimento central/AC, piscina, condomínio fechado, vista boa/excecional, obras (só moradias novas; resto aproximado), época de construção (dummies + √idade, face a 1991–2010, só casas usadas; remodelada anula a penalização)
 - Certificado energético (`CASAS.EPC`): Evangelista, Ramalho & Andrade e Silva (2020), Energy Economics 86, Tabela 2, face à classe C; não significativos = 0

@@ -288,7 +288,7 @@
 
       <div class="kpis" style="margin-top:22px">
         <div class="kpi"><div class="kpi-l">Preço pedido / m²</div><div class="kpi-v" id="k-ask"></div><div class="kpi-s" id="k-ask-s"></div></div>
-        <div class="kpi"><div class="kpi-l">Mediana da zona / m²</div><div class="kpi-v" id="k-ref"></div><div class="kpi-s" id="k-ref-s"></div></div>
+        <div class="kpi"><div class="kpi-l">Referência / m²</div><div class="kpi-v" id="k-ref"></div><div class="kpi-s" id="k-ref-s"></div></div>
         <div class="kpi"><div class="kpi-l">Valor de referência</div><div class="kpi-v" id="k-val"></div><div class="kpi-s" id="k-val-s"></div></div>
       </div>
 
@@ -557,7 +557,7 @@ CASAS.mountChars('caracteristicas');
     if (av) refs.push(av);
     // Referência principal: moradia → avaliação bancária de moradias (o INE não publica vendas só de moradias);
     // apartamento (se publicado) → estado escolhido → total
-    let main = (tipo === 'mo' && av && av.exact && av) || (tipo === 'ap' && refs.find(r => r.src === 'ap')) || refs.find(r => r.src === estado) || refs.find(r => r.src === 't');
+    const main = CASAS.pickMain(refs, tipo, estado, av);
     return { refs, main, av, ask: preco / area };
   }
 
@@ -573,19 +573,17 @@ CASAS.mountChars('caracteristicas');
     const r = compute(z, preco, area, tip, estado, tipo);
     if (!r.main) { showMsg('form-msg', 'warn', 'O INE não publica valores para esta zona (poucas vendas). Experimente o concelho.'); return; }
     $('form-msg').className = 'parse-msg';
-    const d = r.ask / r.main.v - 1;
+    const chars = CASAS.readChars(tipo), bd = CASAS.band(chars), f = CASAS.factor(bd);
+    const ref = r.main.v * f;                         // mediana ajustada pelas características
+    const lo = r.main.v * (bd ? bd.lo : 0.9), hi = r.main.v * (bd ? bd.hi : 1.1);
+    const d = r.ask / ref - 1;
     const [cls, label, sub] = verdictFor(d);
     $('verdict').className = 'verdict ' + cls;
     $('v-label').textContent = label;
-    $('v-big').textContent = fmtPct(d) + (d >= 0 ? ' acima' : ' abaixo') + ' da mediana';
-    const chars = CASAS.readChars(tipo), bd = CASAS.band(chars);
-    if (bd) {
-      const lo = r.main.v * bd.lo, hi = r.main.v * bd.hi;
-      const where = r.ask < lo ? fmtPct(r.ask / lo - 1).replace('−', '') + ' abaixo dessa faixa' : r.ask > hi ? fmtPct(r.ask / hi - 1) + ' acima dessa faixa' : 'dentro dessa faixa';
-      $('v-sub').textContent = 'Com as características indicadas (' + CASAS.describe(chars) + '), seria razoável entre ' + fmtEur(lo) + ' e ' + fmtEur(hi) + '/m² (' + fmtEur(Math.round(lo * area / 1000) * 1000) + ' – ' + fmtEur(Math.round(hi * area / 1000) * 1000) + '). O anúncio está ' + where + '.';
-    } else {
-      $('v-sub').textContent = sub + ' Indique as características da casa para afinar.';
-    }
+    $('v-big').textContent = fmtPct(d) + (d >= 0 ? ' acima' : ' abaixo') + (bd ? ' do valor esperado' : ' da mediana');
+    $('v-sub').textContent = bd
+      ? 'Mediana ' + fmtEur(r.main.v) + '/m² (' + r.main.label + '), ajustada ' + (f >= 1 ? '+' : '−') + Math.abs((f - 1) * 100).toFixed(1).replace('.', ',') + '%' + ' pelas características (' + CASAS.describe(chars) + ') → ' + fmtEur(ref) + '/m². Faixa razoável: ' + fmtEur(lo) + ' a ' + fmtEur(hi) + '/m².'
+      : sub + ' Indique as características da casa para afinar.';
     const pos = Math.max(0, Math.min(100, (d + 0.30) / 0.80 * 100));
     $('gauge-marker').style.left = pos + '%';
     $('gauge-txt').style.transform = pos < 15 ? 'translateX(-10%)' : pos > 85 ? 'translateX(-90%)' : 'translateX(-50%)';
@@ -593,10 +591,10 @@ CASAS.mountChars('caracteristicas');
 
     $('k-ask').textContent = fmtEur(r.ask);
     $('k-ask-s').textContent = fmtEur(preco) + ' ÷ ' + String(area).replace('.', ',') + ' m²';
-    $('k-ref').textContent = fmtEur(r.main.v);
-    $('k-ref-s').textContent = r.main.label;
-    $('k-val').textContent = fmtEur(r.main.v * area);
-    $('k-val-s').textContent = 'intervalo indicativo ' + fmtEur(r.main.v * area * 0.9).replace(' €', '') + '–' + fmtEur(r.main.v * area * 1.1);
+    $('k-ref').textContent = fmtEur(ref);
+    $('k-ref-s').textContent = bd ? 'mediana ' + fmtEur(r.main.v) + ' ajustada pelas características · ' + r.main.label : r.main.label;
+    $('k-val').textContent = fmtEur(Math.round(ref * area / 1000) * 1000);
+    $('k-val-s').textContent = (bd ? 'faixa razoável ' : 'intervalo indicativo ') + fmtEur(Math.round(lo * area / 1000) * 1000).replace(' €', '') + '–' + fmtEur(Math.round(hi * area / 1000) * 1000);
 
     $('periodo').textContent = '· vendas nos 12 meses até ao ' + DATA.periodo;
     $('ref-table').innerHTML = r.refs.map(x =>

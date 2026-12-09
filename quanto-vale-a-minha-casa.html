@@ -455,7 +455,7 @@ CASAS.mountChars('caracteristicas');
     if (munG && munG.t) refs.push({ label: 'Todas as casas · concelho de ' + munG.n, v: munG.t, src: 'mun' });
     const av = CASAS.avalFor(DATA, z, tipo);
     if (av) refs.push(av);
-    const main = (tipo === 'mo' && av && av.exact && av) || (tipo === 'ap' && estado === 'e' && refs.find(r => r.src === 'ap')) || refs.find(r => r.src === estado) || refs.find(r => r.src === 't');
+    const main = CASAS.pickMain(refs, tipo, estado, av);
     return { refs, main, munG, av };
   }
 

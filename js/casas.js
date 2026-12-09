@@ -94,5 +94,21 @@ window.CASAS = (function () {
     if (any) { const d = document.querySelector('details.chars'); if (d) d.open = true; }
   }
 
-  return { avalFor, mountChars, readChars, band, describe, toParams, fromParams };
+  // Referência principal — mesma regra nas duas páginas:
+  // moradia → avaliação bancária de moradias do concelho (o INE não publica vendas só de moradias)
+  // casa nova → mediana das novas; senão tipologia indicada → apartamentos → usadas → todas
+  function pickMain(refs, tipo, estado, av) {
+    const f = src => refs.find(r => r.src === src);
+    return (tipo === 'mo' && av && av.exact && av)
+      || (estado === 'nv' && f('nv'))
+      || f('tp')
+      || (tipo === 'ap' && f('ap'))
+      || (estado === 'e' && f('e'))
+      || f('t');
+  }
+
+  // Multiplicador central da faixa (1 = mediana): ≈ ±3,5% por ponto, no máximo ±6,5%
+  function factor(bd) { return bd ? (bd.lo + bd.hi) / 2 : 1; }
+
+  return { avalFor, mountChars, readChars, band, describe, toParams, fromParams, pickMain, factor };
 })();

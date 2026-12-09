@@ -84,7 +84,9 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 
 ## Quanto vale a minha casa (quanto-vale-a-minha-casa.html)
 
-- Versão para vendedores do avaliador: mesmos dados (`data/habitacao.json`), estimativa = área × mediana €/m² (apartamentos usados → `ap`; senão usada/nova; senão total), intervalo ±10%
+- Versão para vendedores do avaliador: mesmos dados (`data/habitacao.json`), estimativa = área × referência €/m² × fator das características, intervalo ±10%
+- Referência principal (igual nas duas páginas, `CASAS.pickMain`): moradia → avaliação bancária de moradias; nova → mediana das novas; senão tipologia → apartamentos → usadas → todas
+- Características: pontos (+1/−1) → faixa; o centro da faixa (≈ ±3,5% por ponto, máx. ±6,5%) multiplica a referência e entra no veredicto, gráfico e valor de referência
 - Preço de anúncio sugerido ≈ +7% e logo abaixo de um limiar de filtro (ex. 349 000)
 - O script de dados/autocomplete é cópia do de `avaliador-casas.html` — se mudar um, mudar o outro
 - `js/casas.js` (partilhado pelas duas páginas): avaliação bancária da zona, características opcionais (ano, conservação, andar, elevador, garagem, exterior) e faixa dentro do intervalo ±10% (+1/−1 por característica; regra simples, explicada ao utilizador)

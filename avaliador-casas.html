@@ -486,6 +486,8 @@ CASAS.mountChars('caracteristicas');
     else { const a = n.match(/(\d{1,2})\s*\.?\s*[oº]?\s*andar/); if (a) c['c-andar'] = +a[1] >= 4 ? 'alto' : 'intermedio'; }
     const y = n.match(/(?:construid[oa] em|ano de construcao:?|construcao de)\s*(\d{4})/);
     if (y) { const yy = +y[1]; c['c-ano'] = yy < 1960 ? 'antes1960' : yy <= 1990 ? '1960-1990' : yy <= 2010 ? '1991-2010' : 'depois2010'; }
+    const ce = t.match(/(?:certificado energ[eé]tico|classe energ[eé]tica|efici[eê]ncia energ[eé]tica|\bCE)\s*[:\-]?\s*(A\+|A|B\s?[-−]|B|C|D|E|F|G)(?![a-z])/i);
+    if (ce) c['c-ce'] = ce[1].toUpperCase().replace(/\s/g, '').replace('−', '-');
     out.chars = c;
 
     // Localização: freguesia (de preferência com o concelho também no texto) ou concelho
@@ -525,7 +527,7 @@ CASAS.mountChars('caracteristicas');
     if (r.tip) { $('tipologia').value = r.tip; found.push('tipologia'); }
     if (r.estado) { $('estado').value = r.estado; found.push('estado'); }
     if (r.tipo) { $('tipo').value = r.tipo; found.push(r.tipo === 'mo' ? 'moradia' : 'apartamento'); }
-    ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-ext'].forEach(id => { const el = $(id); if (el) el.value = (r.chars || {})[id] || ''; });
+    ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-ext', 'c-ce'].forEach(id => { const el = $(id); if (el) el.value = (r.chars || {})[id] || ''; });
     const nChars = Object.keys(r.chars || {}).length;
     if (nChars) { found.push(nChars + ' característica' + (nChars > 1 ? 's' : '')); document.querySelector('details.chars').open = true; }
     if (r.zona) { pickZone(r.zona); found.push('localização'); } else missing.push('localização');
@@ -573,16 +575,21 @@ CASAS.mountChars('caracteristicas');
     const r = compute(z, preco, area, tip, estado, tipo);
     if (!r.main) { showMsg('form-msg', 'warn', 'O INE não publica valores para esta zona (poucas vendas). Experimente o concelho.'); return; }
     $('form-msg').className = 'parse-msg';
-    const chars = CASAS.readChars(tipo), bd = CASAS.band(chars), f = CASAS.factor(bd);
-    const ref = r.main.v * f;                         // mediana ajustada pelas características
-    const lo = r.main.v * (bd ? bd.lo : 0.9), hi = r.main.v * (bd ? bd.hi : 1.1);
+    const chars = CASAS.readChars(tipo, estado), bd = CASAS.band(chars), f = CASAS.factor(bd), en = CASAS.energy(tipo, estado);
+    const adjusted = !!(bd || en.ce);
+    const ref = r.main.v * f * en.f;                  // referência × características × certificado energético
+    const lo = r.main.v * en.f * (bd ? bd.lo : 0.9), hi = r.main.v * en.f * (bd ? bd.hi : 1.1);
+    const pctf = x => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1).replace('.', ',') + '%';
     const d = r.ask / ref - 1;
     const [cls, label, sub] = verdictFor(d);
     $('verdict').className = 'verdict ' + cls;
     $('v-label').textContent = label;
-    $('v-big').textContent = fmtPct(d) + (d >= 0 ? ' acima' : ' abaixo') + (bd ? ' do valor esperado' : ' da mediana');
-    $('v-sub').textContent = bd
-      ? 'Mediana ' + fmtEur(r.main.v) + '/m² (' + r.main.label + '), ajustada ' + (f >= 1 ? '+' : '−') + Math.abs((f - 1) * 100).toFixed(1).replace('.', ',') + '%' + ' pelas características (' + CASAS.describe(chars) + ') → ' + fmtEur(ref) + '/m². Faixa razoável: ' + fmtEur(lo) + ' a ' + fmtEur(hi) + '/m².'
+    $('v-big').textContent = fmtPct(d) + (d >= 0 ? ' acima' : ' abaixo') + (adjusted ? ' do valor esperado' : ' da mediana');
+    $('v-sub').textContent = adjusted
+      ? 'Mediana ' + fmtEur(r.main.v) + '/m² (' + r.main.label + ')'
+        + (bd ? ' · características ' + pctf(f - 1) + ' (' + CASAS.describe(chars) + ')' : '')
+        + (en.ce ? ' · certificado ' + en.ce + ' ' + pctf(en.f - 1) : '')
+        + ' → ' + fmtEur(ref) + '/m². Faixa razoável: ' + fmtEur(lo) + ' a ' + fmtEur(hi) + '/m².'
       : sub + ' Indique as características da casa para afinar.';
     const pos = Math.max(0, Math.min(100, (d + 0.30) / 0.80 * 100));
     $('gauge-marker').style.left = pos + '%';
@@ -592,9 +599,9 @@ CASAS.mountChars('caracteristicas');
     $('k-ask').textContent = fmtEur(r.ask);
     $('k-ask-s').textContent = fmtEur(preco) + ' ÷ ' + String(area).replace('.', ',') + ' m²';
     $('k-ref').textContent = fmtEur(ref);
-    $('k-ref-s').textContent = bd ? 'mediana ' + fmtEur(r.main.v) + ' ajustada pelas características · ' + r.main.label : r.main.label;
+    $('k-ref-s').textContent = adjusted ? 'mediana ' + fmtEur(r.main.v) + ' ajustada (características/certificado) · ' + r.main.label : r.main.label;
     $('k-val').textContent = fmtEur(Math.round(ref * area / 1000) * 1000);
-    $('k-val-s').textContent = (bd ? 'faixa razoável ' : 'intervalo indicativo ') + fmtEur(Math.round(lo * area / 1000) * 1000).replace(' €', '') + '–' + fmtEur(Math.round(hi * area / 1000) * 1000);
+    $('k-val-s').textContent = (adjusted ? 'faixa razoável ' : 'intervalo indicativo ') + fmtEur(Math.round(lo * area / 1000) * 1000).replace(' €', '') + '–' + fmtEur(Math.round(hi * area / 1000) * 1000);
 
     $('periodo').textContent = '· vendas nos 12 meses até ao ' + DATA.periodo;
     $('ref-table').innerHTML = r.refs.map(x =>
@@ -603,7 +610,9 @@ CASAS.mountChars('caracteristicas');
       + (tipo === 'mo' && r.main.src === 'av' ? ' Para moradias usamos a avaliação bancária de moradias do concelho, porque o INE não publica preços de venda só de moradias. A avaliação bancária usa área bruta privativa.' : '')
       + (tipo === 'mo' && r.main.src !== 'av' ? ' Atenção: o INE não publica preços só de moradias — a mediana inclui apartamentos. Moradias costumam ter preço por m² diferente (muitas vezes mais baixo, por terem mais área).' : '')
       + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
-      + (tipo === 'ap' && !z.g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '');
+      + (tipo === 'ap' && !z.g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '')
+      + (en.ce ? ' Ajuste do certificado energético: Evangelista, Ramalho e Andrade e Silva (2020), 256 mil escrituras em Portugal, face à classe C.' : '')
+      + (bd ? ' As restantes características seguem uma regra indicativa (±3,5% por ponto, máx. ±6,5%), sem estudo que a calibre.' : '');
 
     $('result').style.display = 'block';
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });

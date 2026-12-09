@@ -463,12 +463,13 @@ CASAS.mountChars('caracteristicas');
     const r = compute(z, area, tip, estado, tipo);
     if (!r.main) { showMsg('form-msg', 'warn', 'O INE não publica valores para esta zona (poucas vendas). Experimente o concelho.'); return; }
     $('form-msg').className = 'parse-msg';
-    const g = z.g, chars = CASAS.readChars(tipo), bd = CASAS.band(chars);
-    const med = r.main.v * area;
+    const g = z.g, chars = CASAS.readChars(tipo, estado), bd = CASAS.band(chars), en = CASAS.energy(tipo, estado);
+    const med = r.main.v * area * en.f;               // referência × área × certificado energético
     const lo = med * (bd ? bd.lo : 0.9), hi = med * (bd ? bd.hi : 1.1), v = (lo + hi) / 2, list = listingPrice(v);
 
     $('v-big').textContent = fmtEur(r5k(v));
     $('v-sub').textContent = 'Intervalo provável: ' + fmtEur(r5k(lo)) + ' – ' + fmtEur(r5k(hi)) + ' · ' + String(area).replace('.', ',') + ' m² × ' + fmtEur(r.main.v) + '/m²'
+      + (en.ce ? ' · certificado ' + en.ce + ' ' + (en.f >= 1 ? '+' : '−') + Math.abs((en.f - 1) * 100).toFixed(1).replace('.', ',') + '%' : '')
       + (bd ? ' · ' + bd.txt + ' (' + CASAS.describe(chars) + ')' : ' · indique as características da casa para afinar');
     $('k-list').textContent = fmtEur(list);
     $('k-list-s').textContent = fmtPct(list / v - 1) + ' acima da estimativa · margem para negociar';
@@ -485,7 +486,7 @@ CASAS.mountChars('caracteristicas');
     const min = fLo * 0.95, max = Math.max(fHi, list) * 1.03, pct = x => Math.max(0, Math.min(100, (x - min) / (max - min) * 100));
     $('range-fill').style.left = pct(lo) + '%'; $('range-fill').style.width = (pct(hi) - pct(lo)) + '%';
     $('mk-list').style.left = pct(list) + '%';
-    $('r-lo').textContent = fmtEur(r5k(fLo)); $('r-mid').textContent = 'mediana ' + fmtEur(r5k(med)); $('r-hi').textContent = fmtEur(r5k(fHi));
+    $('r-lo').textContent = fmtEur(r5k(fLo)); $('r-mid').textContent = (en.ce ? 'ref. ' : 'mediana ') + fmtEur(r5k(med)); $('r-hi').textContent = fmtEur(r5k(fHi));
 
     $('periodo').textContent = '· vendas nos 12 meses até ao ' + DATA.periodo;
     $('ref-table').innerHTML = r.refs.map(x =>
@@ -494,7 +495,8 @@ CASAS.mountChars('caracteristicas');
       + (tipo === 'mo' && r.main.src === 'av' ? ' Para moradias usamos a avaliação bancária de moradias do concelho, porque o INE não publica preços de venda só de moradias (área bruta privativa).' : '')
       + (tipo === 'mo' && r.main.src !== 'av' ? ' O INE não publica preços só de moradias — a mediana inclui apartamentos; moradias costumam ter preço por m² diferente.' : '')
       + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
-      + (bd ? ' A posição no intervalo segue uma regra simples: cada característica acima da média sobe, cada uma abaixo desce.' : '')
+      + (bd ? ' A posição no intervalo segue uma regra indicativa: cada característica acima da média sobe, cada uma abaixo desce (±3,5% por ponto, máx. ±6,5%; sem estudo que a calibre).' : '')
+      + (en.ce ? ' Ajuste do certificado energético: Evangelista, Ramalho e Andrade e Silva (2020), 256 mil escrituras em Portugal, face à classe C.' : '')
       + (tipo === 'ap' && !g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '');
 
     const com = v * 0.05 * 1.23;

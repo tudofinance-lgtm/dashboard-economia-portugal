@@ -37,6 +37,8 @@ window.CASAS = (function () {
         <div class="field"><label for="c-elev">Elevador</label>
           <select id="c-elev"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
       </div>
+      <div class="field"><label for="c-ce">Certificado energético</label>
+        <select id="c-ce"><option value="">Não sei</option><option value="A+">A+</option><option value="A">A</option><option value="B">B</option><option value="B-">B−</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option></select></div>
       <div class="row">
         <div class="field"><label for="c-gar">Garagem / lugar</label>
           <select id="c-gar"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
@@ -45,26 +47,28 @@ window.CASAS = (function () {
       </div>
     </details>`;
 
-  const IDS = ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-ext'];
-  const URLKEY = { 'c-ano': 'ca', 'c-cons': 'cc', 'c-andar': 'cn', 'c-elev': 'cl', 'c-gar': 'cg', 'c-ext': 'cx' };
+  const IDS = ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-ext', 'c-ce'];
+  const URLKEY = { 'c-ano': 'ca', 'c-cons': 'cc', 'c-andar': 'cn', 'c-elev': 'cl', 'c-gar': 'cg', 'c-ext': 'cx', 'c-ce': 'ce' };
 
   function mountChars(id) { const el = document.getElementById(id); if (el) el.innerHTML = CHARS_HTML; }
   const val = id => (document.getElementById(id) || {}).value || '';
 
-  function readChars(tipo) {
+  function readChars(tipo, estado) {
     const ano = val('c-ano'), cons = val('c-cons'), andar = tipo === 'mo' ? '' : val('c-andar'),
       elev = val('c-elev'), gar = val('c-gar'), ext = val('c-ext');
     const plus = [], minus = [];
     if (cons === 'remodelada') plus.push('remodelada');
     if (cons === 'obras') minus.push('precisa de obras');
-    if (ano === 'depois2010') plus.push('construção recente');
-    if (ano === 'antes1960' && cons !== 'remodelada') minus.push('construção antiga');
+    // Idade: casas novas já são comparadas com a mediana das novas (não contar duas vezes).
+    // Sem penalização para prédios antigos: Leal et al. (2025) não encontram efeito forte da idade
+    // em Lisboa e a literatura que citam aponta para uma relação em U (muito novos e muito antigos valem mais).
+    if (ano === 'depois2010' && estado !== 'nv') plus.push('construção recente');
     if (andar === 'rc') minus.push('rés-do-chão');
     if (andar === 'alto' && elev === 'sim') plus.push('andar alto com elevador');
     if (andar === 'alto' && elev === 'nao') minus.push('andar alto sem elevador');
     if (gar === 'sim') plus.push('garagem');
     if (ext === 'sim') plus.push('exterior (varanda/terraço/jardim)');
-    const filled = IDS.some(i => val(i));
+    const filled = IDS.filter(i => i !== 'c-ce').some(i => val(i));
     return { filled, plus, minus, score: plus.length - minus.length };
   }
 
@@ -94,6 +98,24 @@ window.CASAS = (function () {
     if (any) { const d = document.querySelector('details.chars'); if (d) d.open = true; }
   }
 
+  // Certificado energético — Evangelista, Ramalho & Andrade e Silva (2020), Energy Economics 86, 104699,
+  // Tabela 2: coeficientes de ln(preço) face à classe C, 256 145 escrituras 2009–2013 (dados AT + ADENE).
+  // Prémio = exp(β) − 1. Coeficientes sem significância estatística (p ≥ 0,05) ou de sinal contrário
+  // ao esperado (D em apartamentos novos) entram como 0.
+  const EPC = {
+    ap_e:  { 'A+': 0.236, A: 0.207, B: 0.150, 'B-': 0.075, C: 0, D: -0.014, E: 0, F: -0.028, G: 0 },
+    ap_nv: { 'A+': 0.229, A: 0.204, B: 0.135, 'B-': 0.057, C: 0, D: 0, E: -0.036, F: 0, G: 0 },
+    mo_e:  { 'A+': 0, A: 0, B: 0, 'B-': 0.022, C: 0, D: -0.033, E: -0.041, F: -0.059, G: -0.076 },
+    mo_nv: { 'A+': 0.088, A: 0.077, B: 0.048, 'B-': 0, C: 0, D: 0, E: -0.050, F: -0.046, G: -0.124 }
+  };
+  function energy(tipo, estado) {
+    const ce = val('c-ce');
+    if (!ce) return { f: 1, ce: '' };
+    const seg = (tipo === 'mo' ? 'mo' : 'ap') + '_' + (estado === 'nv' ? 'nv' : 'e');
+    const b = (EPC[seg] || {})[ce] || 0;
+    return { f: Math.exp(b), ce, pct: Math.exp(b) - 1 };
+  }
+
   // Referência principal — mesma regra nas duas páginas:
   // moradia → avaliação bancária de moradias do concelho (o INE não publica vendas só de moradias)
   // casa nova → mediana das novas; senão tipologia indicada → apartamentos → usadas → todas
@@ -110,5 +132,5 @@ window.CASAS = (function () {
   // Multiplicador central da faixa (1 = mediana): ≈ ±3,5% por ponto, no máximo ±6,5%
   function factor(bd) { return bd ? (bd.lo + bd.hi) / 2 : 1; }
 
-  return { avalFor, mountChars, readChars, band, describe, toParams, fromParams, pickMain, factor };
+  return { avalFor, mountChars, readChars, band, describe, toParams, fromParams, pickMain, factor, energy, EPC };
 })();

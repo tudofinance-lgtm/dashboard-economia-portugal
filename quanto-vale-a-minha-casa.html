@@ -234,6 +234,7 @@
         </div>
         <div id="caracteristicas"></div>
         <button class="btn" type="submit">🏷️ Estimar o valor</button>
+        <button class="btn btn-sec" type="button" id="btn-reset" style="margin-top:8px">↺ Limpar dados</button>
         <div id="form-msg" class="parse-msg"></div>
       </form>
     </div>
@@ -546,6 +547,17 @@ CASAS.mountChars('caracteristicas');
     const area = CASAS.areaBruta(+p.get('a'), $('area-tipo').value);
     if (area) render(z, area, $('tipologia').value, $('estado').value, $('tipo').value);
   }
+
+  $('btn-reset').addEventListener('click', () => {
+    $('form').reset();
+    if ($('ad-text')) $('ad-text').value = '';
+    zonaIn.value = ''; selected = null; sug.style.display = 'none';
+    ['form-msg', 'parse-msg'].forEach(id => { const el = $(id); if (el) { el.className = 'parse-msg'; el.innerHTML = ''; } });
+    const d = document.querySelector('details.chars'); if (d) d.open = false;
+    $('result').style.display = 'none';
+    history.replaceState(null, '', location.pathname);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 
   $('btn-share').addEventListener('click', () => {
     const url = location.href;

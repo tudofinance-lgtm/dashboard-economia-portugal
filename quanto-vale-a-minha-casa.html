@@ -254,7 +254,7 @@
 
       <div class="kpis">
         <div class="kpi"><div class="kpi-l">Preço de anúncio sugerido</div><div class="kpi-v" id="k-list"></div><div class="kpi-s" id="k-list-s"></div></div>
-        <div class="kpi"><div class="kpi-l">Mediana da zona / m²</div><div class="kpi-v" id="k-ref"></div><div class="kpi-s" id="k-ref-s"></div></div>
+        <div class="kpi"><div class="kpi-l">Referência da zona / m²</div><div class="kpi-v" id="k-ref"></div><div class="kpi-s" id="k-ref-s"></div></div>
         <div class="kpi"><div class="kpi-l">Evolução na zona</div><div class="kpi-v" id="k-yoy"></div><div class="kpi-s" id="k-yoy-s"></div></div>
       </div>
 
@@ -266,7 +266,7 @@
 
       <h2 style="margin-top:18px">Referências do INE para esta zona <em id="periodo"></em></h2>
       <table>
-        <thead><tr><th>Referência</th><th style="text-align:right">€/m²</th><th style="text-align:right">A sua casa</th></tr></thead>
+        <thead><tr><th>Referência</th><th style="text-align:right">€/m²</th><th style="text-align:right" id="ref-head">A sua casa</th></tr></thead>
         <tbody id="ref-table"></tbody>
       </table>
       <p class="src" id="note"></p>
@@ -351,7 +351,7 @@ CASAS.mountChars('caracteristicas');
   'use strict';
   const $ = id => document.getElementById(id);
   const fmtEur = v => Math.round(v).toLocaleString('pt-PT') + ' €';
-  const fmtPct = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(0) + '%';
+  const fmtPct = v => { const r = Math.round(v * 100); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r) + '%'; };
   const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
   const TIP = { '1': 'T0 ou T1', '2': 'T2', '3': 'T3', '4': 'T4 ou mais' };
 
@@ -431,6 +431,7 @@ CASAS.mountChars('caracteristicas');
   const toNum = s => {
     s = String(s).replace(/[\s  ]/g, '');
     if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
     else s = s.replace(',', '.');
     return parseFloat(s);
   };
@@ -489,11 +490,12 @@ CASAS.mountChars('caracteristicas');
     const min = fLo * 0.95, max = Math.max(fHi, list) * 1.03, pct = x => Math.max(0, Math.min(100, (x - min) / (max - min) * 100));
     $('range-fill').style.left = pct(lo) + '%'; $('range-fill').style.width = (pct(hi) - pct(lo)) + '%';
     $('mk-list').style.left = pct(list) + '%';
-    $('r-lo').textContent = fmtEur(r5k(fLo)); $('r-mid').textContent = 'mediana ' + fmtEur(r5k(med)); $('r-hi').textContent = fmtEur(r5k(fHi));
+    $('r-lo').textContent = fmtEur(r5k(fLo)); $('r-mid').textContent = (adjusted ? 'estimativa ' + fmtEur(r5k(v)) : 'mediana ' + fmtEur(r5k(med))); $('r-hi').textContent = fmtEur(r5k(fHi));
 
     $('periodo').textContent = '· vendas nos 12 meses até ao ' + DATA.periodo;
+    $('ref-head').textContent = adjusted ? 'A sua casa (ajustado)' : 'A sua casa';
     $('ref-table').innerHTML = r.refs.map(x =>
-      `<tr class="${x === r.main ? 'used' : ''}"><td>${esc(x.label)}${x === r.main ? ' ✓' : ''}</td><td class="num">${fmtEur(x.v)}</td><td class="num">${fmtEur(r5k(x.v * area))}</td></tr>`).join('');
+      `<tr class="${x === r.main ? 'used' : ''}"><td>${esc(x.label)}${x === r.main ? ' ✓' : ''}</td><td class="num">${fmtEur(x.v)}</td><td class="num">${fmtEur(r5k(x.v * area * adj.f))}</td></tr>`).join('');
     $('note').textContent = 'Valores do INE tal como publicados.'
       + (tipo === 'mo' && r.main.src === 'av' ? ' Para moradias usamos a avaliação bancária de moradias do concelho, porque o INE não publica preços de venda só de moradias (área bruta privativa).' : '')
       + (tipo === 'mo' && r.main.src !== 'av' ? ' O INE não publica preços só de moradias — a mediana inclui apartamentos; moradias costumam ter preço por m² diferente.' : '')

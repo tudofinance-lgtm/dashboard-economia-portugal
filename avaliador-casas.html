@@ -288,7 +288,7 @@
       </div>
 
       <div class="gauge"><div class="gauge-marker" id="gauge-marker"><span id="gauge-txt"></span></div></div>
-      <div class="gauge-ticks"><span style="left:0">−30%</span><span style="left:37.5%">mediana</span><span style="left:100%">+50%</span></div>
+      <div class="gauge-ticks"><span style="left:0">−30%</span><span style="left:37.5%" id="gauge-mid">mediana</span><span style="left:100%">+50%</span></div>
 
       <div class="kpis" style="margin-top:22px">
         <div class="kpi"><div class="kpi-l">Preço pedido / m²</div><div class="kpi-v" id="k-ask"></div><div class="kpi-s" id="k-ask-s"></div></div>
@@ -298,7 +298,7 @@
 
       <h2>Referências do INE para esta zona <em id="periodo"></em></h2>
       <table>
-        <thead><tr><th>Referência</th><th style="text-align:right">€/m² (INE)</th><th style="text-align:right">Anúncio vs.</th></tr></thead>
+        <thead><tr><th>Referência</th><th style="text-align:right">€/m² (INE)</th><th style="text-align:right" id="ref-head">Anúncio vs.</th></tr></thead>
         <tbody id="ref-table"></tbody>
       </table>
       <p class="src" id="adj-note"></p>
@@ -313,11 +313,11 @@
   <section class="card prose">
     <h2>Como funciona</h2>
     <p>O INE publica todos os trimestres o <strong>valor mediano por m² das casas efetivamente vendidas</strong> nos últimos 12 meses, por concelho e — nas áreas metropolitanas de Lisboa e Porto, no Algarve e nas cidades com mais de 100 mil habitantes — por freguesia. São preços de escritura, não preços pedidos nos anúncios.</p>
-    <p>O avaliador divide o preço pedido pela área e compara com essa mediana, usando sempre os últimos dados publicados pelo INE. Como são vendas dos 12 meses anteriores e o INE publica com alguns meses de atraso, numa zona onde os preços estão a subir é normal que os anúncios de hoje fiquem um pouco acima da mediana.</p>
+    <p>O avaliador divide o preço pedido pela área bruta e compara com essa mediana (para moradias, com a avaliação bancária de moradias do concelho), ajustada pelas características que indicar — garagem, piscina, vista, época de construção, certificado energético… — com coeficientes de um estudo sobre 256 mil vendas em Portugal. Usa sempre os últimos dados publicados pelo INE. Como são vendas dos 12 meses anteriores e o INE publica com alguns meses de atraso, numa zona onde os preços estão a subir é normal que os anúncios de hoje fiquem um pouco acima da mediana.</p>
     <h3>O que isto não é</h3>
     <ul>
-      <li>Não é uma avaliação oficial: a mediana mistura casas de todos os tamanhos, estados e andares. Uma casa remodelada, com vista ou garagem vale naturalmente mais do que a mediana.</li>
-      <li>O INE separa casas novas e usadas, tipologias e apartamentos, mas não publica preços só de moradias: para moradias a comparação é feita com todas as casas da zona.</li>
+      <li>Não é uma avaliação oficial: a mediana mistura casas de todos os tamanhos, estados e andares. Uma casa remodelada, com vista ou garagem vale naturalmente mais do que a mediana — indique as características para o resultado as ter em conta.</li>
+      <li>O INE separa casas novas e usadas, tipologias e apartamentos, mas não publica preços de venda só de moradias: para moradias usamos a avaliação bancária de moradias do concelho (feita pelos peritos dos bancos) e, se não existir, todas as casas da zona.</li>
       <li>O INE calcula o preço por m² sobre a <strong>área bruta privativa</strong> (a da caderneta predial, que inclui paredes). Use a área bruta; se só souber a área útil, convertemos (área bruta ≈ área útil ÷ 0,85, uma regra prática).</li>
       <li>Para crédito à habitação, o banco faz sempre a sua própria avaliação.</li>
     </ul>
@@ -348,7 +348,7 @@ CASAS.mountChars('caracteristicas');
   'use strict';
   const $ = id => document.getElementById(id);
   const fmtEur = v => Math.round(v).toLocaleString('pt-PT') + ' €';
-  const fmtPct = v => (v >= 0 ? '+' : '−') + Math.abs(v * 100).toFixed(0) + '%';
+  const fmtPct = v => { const r = Math.round(v * 100); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r) + '%'; };
   const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
   const TIP = { '1': 'T0 ou T1', '2': 'T2', '3': 'T3', '4': 'T4 ou mais' };
 
@@ -438,7 +438,7 @@ CASAS.mountChars('caracteristicas');
     const n = norm(t);
     const out = {};
 
-    // Preço: maior valor em € plausível (evita "€/m²" e prestações mensais)
+    // Preço: primeiro valor em € plausível (evita "€/m²", preços anteriores e prestações mensais)
     const prices = [];
     const reP1 = /(\d{1,3}(?:[. ]\d{3})+|\d{5,})[ ]*(?:€|eur\b|euros)(?![ ]*\/)/gi;
     const reP2 = /€[ ]*(\d{1,3}(?:[. ]\d{3})+|\d{5,})(?![ ]*\/)/gi;
@@ -447,12 +447,13 @@ CASAS.mountChars('caracteristicas');
     const fit = str => { const parts = str.split(/[. ]/); for (let k = parts.length; k >= 1; k--) { const v = toNum(parts.slice(0, k).join('')); if (v <= 20000000) return v; } return NaN; };
     // Guarda a posição e o contexto: o preço pedido é o primeiro valor plausível do anúncio;
     // ignoram-se preços anteriores/descidas ("baixou de 500.000 €"), prestações e valores por m²
-    const skipCtx = /anterior|baixou|desceu|reduzid|antes|era de|poupa|desconto|prestac|mensal|\/mes|por mes|sinal|entrada|imi|condominio/;
-    const ctxOk = idx => !skipCtx.test(norm(t.slice(Math.max(0, idx - 30), idx)));
-    while ((m = reP1.exec(t))) if (ctxOk(m.index)) prices.push({ v: toNum(m[1]), i: m.index });
-    while ((m = reP2.exec(t))) if (ctxOk(m.index)) prices.push({ v: fit(m[1]), i: m.index });
+    const skipCtx = /\b(anterior|baixou|desceu|reduzid[oa]|antes|era de|poupa|desconto|prestac(ao|oes)|mensal|por mes|sinal|entrada|imi|condominio)\b|\/mes/;
+    const ctxOk = idx => { const c = norm(t.slice(Math.max(0, idx - 30), idx)); return /\bpara:?$/.test(c) || !skipCtx.test(c); };   // "baixou para X" → X é o preço atual
+    while ((m = reP1.exec(t))) prices.push({ v: toNum(m[1]), i: m.index, ok: ctxOk(m.index) });
+    while ((m = reP2.exec(t))) prices.push({ v: fit(m[1]), i: m.index, ok: ctxOk(m.index) });
     const plaus = prices.filter(x => x.v >= 20000 && x.v <= 20000000).sort((x, y) => x.i - y.i);
-    if (plaus.length) out.preco = plaus[0].v;
+    const good = plaus.filter(x => x.ok);
+    if (good.length || plaus.length) out.preco = (good[0] || plaus[0]).v;   // se todos parecerem "anteriores", usa o primeiro
 
     // Área: bruta (é a que o INE usa) > sem indicação (nos portais costuma ser a bruta) > útil
     const areas = [];
@@ -475,7 +476,7 @@ CASAS.mountChars('caracteristicas');
     else { const q = n.match(/(\d)\s*quartos?/); if (q) { const k = +q[1]; out.tip = k <= 1 ? '1' : k >= 4 ? '4' : String(k); } }
 
     // Estado
-    if (/nova construcao|empreendimento|em construcao|\bnovo\b|\bnova\b|chave na mao|a estrear/.test(n)) out.estado = 'nv';
+    if (/nova construcao|obra nova|novo empreendimento|em construcao|chave na mao|a estrear|nunca habitad|(apartamento|moradia|casa|imovel|andar) nov[oa]\b|estado:? nov[oa]\b/.test(n)) out.estado = 'nv';
     if (/bom estado|usad|segunda mao|para recuperar|para remodelar|renovad|remodelad/.test(n)) out.estado = 'e';
 
     // Tipo de casa
@@ -596,12 +597,13 @@ CASAS.mountChars('caracteristicas');
     const [cls, label, sub] = verdictFor(d);
     $('verdict').className = 'verdict ' + cls;
     $('v-label').textContent = label;
-    $('v-big').textContent = fmtPct(d) + (d >= 0 ? ' acima' : ' abaixo') + (adjusted ? ' do valor esperado' : ' da mediana');
+    $('v-big').textContent = Math.round(d * 100) === 0 ? (adjusted ? 'Igual ao valor esperado' : 'Igual à mediana') : fmtPct(d) + (d > 0 ? ' acima' : ' abaixo') + (adjusted ? ' do valor esperado' : ' da mediana');
     $('v-sub').textContent = adjusted
       ? 'Mediana ' + fmtEur(r.main.v) + '/m² (' + r.main.label + ')'
         + ' × características ' + pctf(f - 1) + (adj.capped ? ' (limitado)' : '') + ' (' + CASAS.describe(adj) + ')'
         + ' → ' + fmtEur(ref) + '/m². Faixa razoável: ' + fmtEur(lo) + ' a ' + fmtEur(hi) + '/m².'
       : sub + ' Indique as características da casa para afinar.';
+    $('gauge-mid').textContent = adjusted ? 'valor esperado' : 'mediana';
     const pos = Math.max(0, Math.min(100, (d + 0.30) / 0.80 * 100));
     $('gauge-marker').style.left = pos + '%';
     $('gauge-txt').style.transform = pos < 15 ? 'translateX(-10%)' : pos > 85 ? 'translateX(-90%)' : 'translateX(-50%)';
@@ -615,8 +617,9 @@ CASAS.mountChars('caracteristicas');
     $('k-val-s').textContent = (adjusted ? 'faixa razoável ' : 'intervalo indicativo ') + fmtEur(Math.round(lo * area / 1000) * 1000).replace(' €', '') + '–' + fmtEur(Math.round(hi * area / 1000) * 1000);
 
     $('periodo').textContent = '· vendas nos 12 meses até ao ' + DATA.periodo;
+    $('ref-head').textContent = adjusted ? 'Anúncio vs. (ajustado)' : 'Anúncio vs.';
     $('ref-table').innerHTML = r.refs.map(x =>
-      `<tr class="${x === r.main ? 'used' : ''}"><td>${esc(x.label)}${x === r.main ? ' ✓' : ''}</td><td class="num">${fmtEur(x.v)}</td><td class="num">${fmtPct(r.ask / x.v - 1)}</td></tr>`).join('');
+      `<tr class="${x === r.main ? 'used' : ''}"><td>${esc(x.label)}${x === r.main ? ' ✓' : ''}</td><td class="num">${fmtEur(x.v)}</td><td class="num">${fmtPct(r.ask / (x.v * f) - 1)}</td></tr>`).join('');
     $('adj-note').textContent = 'Valores do INE tal como publicados: mediana das vendas nos 12 meses até ao ' + DATA.periodo + '.'
       + (tipo === 'mo' && r.main.src === 'av' ? ' Para moradias usamos a avaliação bancária de moradias do concelho, porque o INE não publica preços de venda só de moradias. A avaliação bancária usa área bruta privativa.' : '')
       + (tipo === 'mo' && r.main.src !== 'av' ? ' Atenção: o INE não publica preços só de moradias — a mediana inclui apartamentos. Moradias costumam ter preço por m² diferente (muitas vezes mais baixo, por terem mais área).' : '')
@@ -646,7 +649,7 @@ CASAS.mountChars('caracteristicas');
     const miss = [];
     if (!selected) miss.push('escolha a freguesia ou concelho na lista');
     if (!(preco >= 10000)) miss.push('indique o preço');
-    if (!(area >= 10)) miss.push('indique a área');
+    if (!(area >= 10 && area <= 3000)) miss.push('indique a área');
     if (miss.length) { showMsg('form-msg', 'warn', 'Falta: ' + miss.join(' · ')); return; }
     render(selected, preco, area, $('tipologia').value, $('estado').value);
   });

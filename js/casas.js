@@ -91,6 +91,11 @@ window.CASAS = (function () {
   };
   const CAP = [0.70, 1.50];   // limite ao fator total, para evitar somas extremas
 
+  // Área: INE, avaliação bancária e Evangelista usam ÁREA BRUTA PRIVATIVA. Se a pessoa só tiver a área útil,
+  // converte-se com área bruta ≈ área útil ÷ 0,85 (regra prática de mercado, não é um dado oficial).
+  const UTIL_BRUTA = 0.85;
+  function areaBruta(v, t) { return t === 'u' ? v / UTIL_BRUTA : v; }
+
   function seg(tipo, estado) { return (tipo === 'mo' ? 'mo' : 'ap') + '_' + (estado === 'nv' ? 'nv' : 'e'); }
   function coef(name, sg) {
     const v = B[name][sg];
@@ -150,5 +155,5 @@ window.CASAS = (function () {
       || f('t');
   }
 
-  return { avalFor, mountChars, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, CAP };
+  return { avalFor, mountChars, areaBruta, UTIL_BRUTA, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, CAP };
 })();

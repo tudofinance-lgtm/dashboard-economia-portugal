@@ -198,8 +198,12 @@
         </div>
         <div class="row">
           <div class="field">
-            <label for="area">Área útil (m²)</label>
+            <label for="area">Área (m²)</label>
             <input id="area" type="text" inputmode="decimal" placeholder="85"/>
+            <select id="area-tipo" style="margin-top:6px;font-size:13px;padding:6px 8px">
+              <option value="b">Área bruta (caderneta / anúncio)</option>
+              <option value="u">Área útil (convertemos)</option>
+            </select>
           </div>
           <div class="field">
             <label for="tipo">Tipo de casa</label>
@@ -236,7 +240,7 @@
 
     <div class="card">
       <h2>Como estimamos</h2>
-      <div class="notice" style="margin-bottom:0">Usamos o <strong>preço mediano por m² das casas efetivamente vendidas</strong> na sua freguesia ou concelho (INE, escrituras dos últimos 12 meses) — não os preços pedidos nos portais, que costumam ser mais altos.<br><br>O resultado é uma <strong>estimativa de mercado</strong>, não uma avaliação oficial: estado de conservação, andar, vista, exposição solar, garagem ou exterior podem pôr a sua casa acima ou abaixo da mediana.</div>
+      <div class="notice" style="margin-bottom:0">Usamos o <strong>preço mediano por m² das casas efetivamente vendidas</strong> na sua freguesia ou concelho (INE, escrituras dos últimos 12 meses) — não os preços pedidos nos portais, que costumam ser mais altos. O INE mede o preço por m² de <strong>área bruta privativa</strong> (a da caderneta predial); se só souber a área útil, convertemos.<br><br>O resultado é uma <strong>estimativa de mercado</strong>, não uma avaliação oficial: estado de conservação, andar, vista, exposição solar, garagem ou exterior podem pôr a sua casa acima ou abaixo da mediana.</div>
     </div>
   </section>
 
@@ -468,7 +472,7 @@ CASAS.mountChars('caracteristicas');
     const v = med * adj.f, lo = v * 0.9, hi = v * 1.1, list = listingPrice(v);   // × Π exp(β) das características
 
     $('v-big').textContent = fmtEur(r5k(v));
-    $('v-sub').textContent = 'Intervalo provável: ' + fmtEur(r5k(lo)) + ' – ' + fmtEur(r5k(hi)) + ' · ' + String(area).replace('.', ',') + ' m² × ' + fmtEur(r.main.v) + '/m²'
+    $('v-sub').textContent = 'Intervalo provável: ' + fmtEur(r5k(lo)) + ' – ' + fmtEur(r5k(hi)) + ' · ' + Math.round(area) + ' m² brutos' + ($('area-tipo').value === 'u' ? ' (≈ ' + $('area').value + ' m² úteis ÷ 0,85)' : '') + ' × ' + fmtEur(r.main.v) + '/m²'
       + (adjusted ? ' × características ' + ((adj.f >= 1 ? '+' : '−') + Math.abs((adj.f - 1) * 100).toFixed(1).replace('.', ',') + '%') + (adj.capped ? ' (limitado)' : '') + ' (' + CASAS.describe(adj) + ')' : ' · indique as características da casa para afinar');
     $('k-list').textContent = fmtEur(list);
     $('k-list-s').textContent = fmtPct(list / v - 1) + ' acima da estimativa · margem para negociar';
@@ -506,7 +510,7 @@ CASAS.mountChars('caracteristicas');
 
     $('result').style.display = 'block';
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const p = new URLSearchParams({ z: z.cod, a: area, e: estado, k: tipo });
+    const p = new URLSearchParams({ z: z.cod, a: toNum($('area').value), at: $('area-tipo').value, e: estado, k: tipo });
     if (tip) p.set('t', tip);
     CASAS.toParams(p);
     history.replaceState(null, '', '?' + p.toString());
@@ -517,7 +521,7 @@ CASAS.mountChars('caracteristicas');
     e.preventDefault();
     if (!DATA) { showMsg('form-msg', 'warn', 'Ainda a carregar os dados do INE…'); return; }
     if (!selected) { const q = norm(zonaIn.value.replace(/\(.*\)/, '')); selected = ZONES.find(z => z.key === q) || null; }
-    const area = toNum($('area').value.replace(/m²|m2/gi, '').trim());
+    const area = CASAS.areaBruta(toNum($('area').value.replace(/m²|m2/gi, '').trim()), $('area-tipo').value);
     const miss = [];
     if (!selected) miss.push('escolha a freguesia ou concelho na lista');
     if (!(area >= 10 && area <= 3000)) miss.push('indique a área');
@@ -531,11 +535,12 @@ CASAS.mountChars('caracteristicas');
     if (!z) return;
     pickZone(z);
     $('area').value = (p.get('a') || '').replace('.', ',');
+    $('area-tipo').value = p.get('at') === 'u' ? 'u' : 'b';
     $('tipologia').value = p.get('t') || '';
     $('estado').value = p.get('e') === 'nv' ? 'nv' : 'e';
     $('tipo').value = p.get('k') === 'mo' ? 'mo' : 'ap';
     CASAS.fromParams(p);
-    const area = +p.get('a');
+    const area = CASAS.areaBruta(+p.get('a'), $('area-tipo').value);
     if (area) render(z, area, $('tipologia').value, $('estado').value, $('tipo').value);
   }
 

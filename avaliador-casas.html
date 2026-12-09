@@ -215,7 +215,7 @@
       <div class="notice">Abra o anúncio no Idealista, Imovirtual, Casa Sapo ou outro portal, <strong>selecione e copie o texto</strong> (título, preço, área e localização) e cole aqui. Lemos os dados automaticamente — confirme-os ao lado.</div>
       <div class="field">
         <label for="ad-text">Texto do anúncio</label>
-        <textarea id="ad-text" placeholder="Ex.: Apartamento T2 na Rua Morais Soares, Arroios, Lisboa · 385.000 € · 82 m² área útil · 2.º andar com elevador · Bom estado"></textarea>
+        <textarea id="ad-text" placeholder="Ex.: Apartamento T2 na Rua Morais Soares, Arroios, Lisboa · 385.000 € · 95 m² área bruta · 2.º andar com elevador · Bom estado"></textarea>
       </div>
       <button class="btn" id="btn-parse" type="button">🔍 Ler anúncio</button>
       <div id="parse-msg" class="parse-msg"></div>
@@ -236,8 +236,12 @@
             <input id="preco" type="text" inputmode="numeric" placeholder="385 000"/>
           </div>
           <div class="field">
-            <label for="area">Área útil (m²)</label>
+            <label for="area">Área (m²)</label>
             <input id="area" type="text" inputmode="decimal" placeholder="82"/>
+            <select id="area-tipo" style="margin-top:6px;font-size:13px;padding:6px 8px">
+              <option value="b">Área bruta (caderneta / anúncio)</option>
+              <option value="u">Área útil (convertemos)</option>
+            </select>
           </div>
         </div>
         <div class="field">
@@ -314,7 +318,7 @@
     <ul>
       <li>Não é uma avaliação oficial: a mediana mistura casas de todos os tamanhos, estados e andares. Uma casa remodelada, com vista ou garagem vale naturalmente mais do que a mediana.</li>
       <li>O INE separa casas novas e usadas, tipologias e apartamentos, mas não publica preços só de moradias: para moradias a comparação é feita com todas as casas da zona.</li>
-      <li>A área do anúncio pode ser bruta e a do INE refere-se à área dos registos — use a área útil sempre que possível.</li>
+      <li>O INE calcula o preço por m² sobre a <strong>área bruta privativa</strong> (a da caderneta predial, que inclui paredes). Use a área bruta; se só souber a área útil, convertemos (área bruta ≈ área útil ÷ 0,85, uma regra prática).</li>
       <li>Para crédito à habitação, o banco faz sempre a sua própria avaliação.</li>
     </ul>
     <p class="src" id="fonte">Fonte: INE, Estatísticas de preços da habitação ao nível local.</p>
@@ -446,7 +450,7 @@ CASAS.mountChars('caracteristicas');
     const plaus = prices.filter(v => v >= 20000 && v <= 20000000);
     if (plaus.length) out.preco = Math.max(...plaus);
 
-    // Área: útil > bruta > primeira área que não seja terreno
+    // Área: bruta (é a que o INE usa) > sem indicação (nos portais costuma ser a bruta) > útil
     const areas = [];
     const reA = /(\d{1,4}(?:[.,]\d{1,2})?)[ ]*m(?:²|2)(?![a-z0-9])([^\n\d]{0,25})/gi;
     while ((m = reA.exec(t))) {
@@ -455,7 +459,7 @@ CASAS.mountChars('caracteristicas');
       if (/\/|por m/.test(m[2].slice(0, 3))) continue;
       const before = norm(t.slice(Math.max(0, m.index - 25), m.index));
       if (/terreno|lote/.test(ctx + ' ' + before)) continue;
-      const kind = /ut(il|eis)/.test(ctx + ' ' + before) ? 0 : /bruta|construid/.test(ctx + ' ' + before) ? 1 : 2;
+      const kind = /bruta|construid/.test(ctx + ' ' + before) ? 0 : /ut(il|eis)/.test(ctx + ' ' + before) ? 2 : 1;
       areas.push({ v, kind });
     }
     areas.sort((a, b) => a.kind - b.kind);
@@ -527,7 +531,7 @@ CASAS.mountChars('caracteristicas');
     const found = [], missing = [];
     $('preco').value = ''; $('area').value = ''; $('tipologia').value = ''; $('estado').value = 'e'; $('tipo').value = 'ap'; zonaIn.value = ''; selected = null;
     if (r.preco) { $('preco').value = Math.round(r.preco).toLocaleString('pt-PT'); found.push('preço'); } else missing.push('preço');
-    if (r.area) { $('area').value = String(r.area).replace('.', ','); found.push(r.areaKind === 1 ? 'área (bruta)' : 'área'); } else missing.push('área');
+    if (r.area) { $('area').value = String(r.area).replace('.', ','); $('area-tipo').value = r.areaKind === 2 ? 'u' : 'b'; found.push(r.areaKind === 2 ? 'área (útil)' : 'área'); } else missing.push('área');
     if (r.tip) { $('tipologia').value = r.tip; found.push('tipologia'); }
     if (r.estado) { $('estado').value = r.estado; found.push('estado'); }
     if (r.tipo) { $('tipo').value = r.tipo; found.push(r.tipo === 'mo' ? 'moradia' : 'apartamento'); }
@@ -537,7 +541,7 @@ CASAS.mountChars('caracteristicas');
     if (r.zona) { pickZone(r.zona); found.push('localização'); } else missing.push('localização');
     gtag('event', 'avaliador_parse', { found: found.length, missing: missing.join(',') });
     if (!missing.length) {
-      showMsg('parse-msg', 'ok', '✓ Encontrámos ' + found.join(', ') + '. Confirme ao lado e carregue em <strong>Comparar</strong>.' + (r.areaKind === 1 ? '<br>Nota: o anúncio só indica área bruta — se souber a área útil, corrija.' : ''));
+      showMsg('parse-msg', 'ok', '✓ Encontrámos ' + found.join(', ') + '. Confirme ao lado e carregue em <strong>Comparar</strong>.' + (r.areaKind === 2 ? '<br>Nota: o anúncio só indica área útil — convertemos para área bruta (÷ 0,85). Se souber a área bruta, corrija.' : ''));
       if (window.innerWidth < 900) $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else {
       showMsg('parse-msg', 'warn', (found.length ? '✓ Encontrámos ' + found.join(', ') + '. ' : '') + 'Não conseguimos ler: <strong>' + missing.join(', ') + '</strong> — preencha ao lado.');
@@ -600,7 +604,7 @@ CASAS.mountChars('caracteristicas');
     $('gauge-txt').textContent = 'Este anúncio ' + fmtPct(d);
 
     $('k-ask').textContent = fmtEur(r.ask);
-    $('k-ask-s').textContent = fmtEur(preco) + ' ÷ ' + String(area).replace('.', ',') + ' m²';
+    $('k-ask-s').textContent = fmtEur(preco) + ' ÷ ' + String(Math.round(area)).replace('.', ',') + ' m² brutos' + ($('area-tipo').value === 'u' ? ' (≈ ' + $('area').value + ' m² úteis ÷ 0,85)' : '');
     $('k-ref').textContent = fmtEur(ref);
     $('k-ref-s').textContent = adjusted ? 'mediana ' + fmtEur(r.main.v) + ' ajustada pelas características · ' + r.main.label : r.main.label;
     $('k-val').textContent = fmtEur(Math.round(ref * area / 1000) * 1000);
@@ -619,7 +623,7 @@ CASAS.mountChars('caracteristicas');
     $('result').style.display = 'block';
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    const p = new URLSearchParams({ z: z.cod, p: Math.round(preco), a: area, e: estado, k: tipo || 'x' });
+    const p = new URLSearchParams({ z: z.cod, p: Math.round(preco), a: toNum($('area').value), at: $('area-tipo').value, e: estado, k: tipo || 'x' });
     if (tip) p.set('t', tip);
     CASAS.toParams(p);
     history.replaceState(null, '', '?' + p.toString());
@@ -634,7 +638,7 @@ CASAS.mountChars('caracteristicas');
       selected = ZONES.find(z => z.key === q) || null;
     }
     const preco = toNum($('preco').value.replace(/[€\s]/g, ''));
-    const area = toNum($('area').value.replace(/m²|m2/gi, '').trim());
+    const area = CASAS.areaBruta(toNum($('area').value.replace(/m²|m2/gi, '').trim()), $('area-tipo').value);
     const miss = [];
     if (!selected) miss.push('escolha a freguesia ou concelho na lista');
     if (!(preco >= 10000)) miss.push('indique o preço');
@@ -650,11 +654,12 @@ CASAS.mountChars('caracteristicas');
     pickZone(z);
     $('preco').value = (+p.get('p') || 0).toLocaleString('pt-PT');
     $('area').value = (p.get('a') || '').replace('.', ',');
+    $('area-tipo').value = p.get('at') === 'u' ? 'u' : 'b';
     $('tipologia').value = p.get('t') || '';
     $('estado').value = ['e', 'nv', 't'].includes(p.get('e')) ? p.get('e') : 'e';
     $('tipo').value = p.get('k') === 'mo' ? 'mo' : p.get('k') === 'x' ? '' : 'ap';
     CASAS.fromParams(p);
-    const preco = +p.get('p'), area = +p.get('a');
+    const preco = +p.get('p'), area = CASAS.areaBruta(+p.get('a'), $('area-tipo').value);
     if (preco && area) render(z, preco, area, p.get('t') || '', $('estado').value);
   }
 

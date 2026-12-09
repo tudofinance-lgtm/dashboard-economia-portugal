@@ -90,6 +90,7 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 - β (`CASAS.B`, `CASAS.AGE`): Evangelista (2019), tese doutoramento Univ. Évora, Apêndice V — garagem, sem elevador (>3 pisos), aquecimento central/AC, piscina, condomínio fechado, vista boa/excecional, obras (só moradias novas; resto aproximado), época de construção (dummies + √idade, face a 1991–2010, só casas usadas; remodelada anula a penalização)
 - Certificado energético (`CASAS.EPC`): Evangelista, Ramalho & Andrade e Silva (2020), Energy Economics 86, Tabela 2, face à classe C; não significativos = 0
 - Sem estudo e por isso sem efeito: andar/rés-do-chão, varanda/terraço/jardim
+- Área: tudo em ÁREA BRUTA PRIVATIVA (INE, avaliação bancária e tese usam esta). Campo `area-tipo` (b/u); área útil convertida ÷ 0,85 (`CASAS.areaBruta`, regra prática); o parser do anúncio prefere a área bruta
 - Preço de anúncio sugerido ≈ +7% e logo abaixo de um limiar de filtro (ex. 349 000)
 - O script de dados/autocomplete é cópia do de `avaliador-casas.html` — se mudar um, mudar o outro
 - `js/casas.js` (partilhado pelas duas páginas): avaliação bancária da zona, regra da referência principal e ajuste das características (coeficientes com fonte)

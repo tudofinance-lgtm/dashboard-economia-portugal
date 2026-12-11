@@ -345,7 +345,7 @@
   </div>
 </div>
 
-<script src="js/casas.js?v=202612091630"></script>
+<script src="js/casas.js?v=202612111600"></script>
 <script>
 CASAS.mountChars('caracteristicas');
 (function () {
@@ -502,7 +502,7 @@ CASAS.mountChars('caracteristicas');
       + (tipo === 'mo' && r.main.src === 'av' ? ' Para moradias usamos a avaliação bancária de moradias do concelho, porque o INE não publica preços de venda só de moradias (área bruta privativa).' : '')
       + (tipo === 'mo' && r.main.src !== 'av' ? ' O INE não publica preços só de moradias — a mediana inclui apartamentos; moradias costumam ter preço por m² diferente.' : '')
       + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
-      + (adjusted ? ' Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') : '')
+      + (adjusted ? ' Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') + (adj.items.some(i => i.es) ? ' † andar, terraço/varanda e exposição: estimativa própria com 188 mil anúncios de venda em Madrid, Barcelona e Valência (idealista18, 2018) — preços pedidos, aproximação.' : '') : '')
       + (tipo === 'ap' && !(r.main.fat || []).some(x => x.k === 'ap') && !g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '');
 
     const com = v * 0.05 * 1.23;

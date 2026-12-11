@@ -21,7 +21,7 @@ window.CASAS = (function () {
 
   const CHARS_HTML = `
     <details class="chars">
-      <summary>➕ Características da casa <small>(opcional — afinam o resultado com base num estudo de 256 mil vendas)</small></summary>
+      <summary>➕ Características da casa <small>(opcional — afinam o resultado com base em estudos de 256 mil vendas em Portugal e 189 mil anúncios em Espanha)</small></summary>
       <div class="row">
         <div class="field"><label for="c-ano">Ano de construção</label>
           <select id="c-ano"><option value="">Não sei</option><option value="antes1960">Antes de 1960</option><option value="1960-1990">1960 a 1990</option><option value="1991-2010">1991 a 2010</option><option value="depois2010">Depois de 2010</option></select></div>
@@ -52,10 +52,16 @@ window.CASAS = (function () {
         <div class="field"><label for="c-ce">Certificado energético</label>
           <select id="c-ce"><option value="">Não sei</option><option value="A+">A+</option><option value="A">A</option><option value="B">B</option><option value="B-">B−</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option></select></div>
       </div>
+      <div class="row">
+        <div class="field"><label for="c-terr">Terraço ou varanda (apartamentos)</label>
+          <select id="c-terr"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não</option></select></div>
+        <div class="field"><label for="c-int">Exposição (apartamentos)</label>
+          <select id="c-int"><option value="">Não sei</option><option value="exterior">Exterior (janelas para a rua)</option><option value="interior">Interior (só para logradouro/saguão)</option></select></div>
+      </div>
     </details>`;
 
-  const IDS = ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-clim', 'c-pisc', 'c-cond', 'c-vista', 'c-ce'];
-  const URLKEY = { 'c-ano': 'ca', 'c-cons': 'cc', 'c-andar': 'cn', 'c-elev': 'cl', 'c-gar': 'cg', 'c-clim': 'cm', 'c-pisc': 'cp', 'c-cond': 'cd', 'c-vista': 'cv', 'c-ce': 'ce' };
+  const IDS = ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-clim', 'c-pisc', 'c-cond', 'c-vista', 'c-ce', 'c-terr', 'c-int'];
+  const URLKEY = { 'c-ano': 'ca', 'c-cons': 'cc', 'c-andar': 'cn', 'c-elev': 'cl', 'c-gar': 'cg', 'c-clim': 'cm', 'c-pisc': 'cp', 'c-cond': 'cd', 'c-vista': 'cv', 'c-ce': 'ce', 'c-terr': 'ct', 'c-int': 'ci' };
 
   function mountChars(id) { const el = document.getElementById(id); if (el) el.innerHTML = CHARS_HTML; }
   const val = id => (document.getElementById(id) || {}).value || '';
@@ -89,6 +95,13 @@ window.CASAS = (function () {
     mo_e:  { 'A+': 0, A: 0, B: 0, 'B-': 0.022, C: 0, D: -0.033, E: -0.041, F: -0.059, G: -0.076 },
     mo_nv: { 'A+': 0.088, A: 0.077, B: 0.048, 'B-': 0, C: 0, D: 0, E: -0.050, F: -0.046, G: -0.124 }
   };
+  // Apartamentos — características sem estimativa portuguesa, estimadas pelo projeto com a base aberta idealista18
+  // (Rey-Blanco, Arbués, López & Páez 2024, Environment and Planning B; 188 632 anúncios de venda de 2018 em Madrid,
+  // Barcelona e Valência, licença ODbL): OLS de ln(€/m²) com efeitos fixos de células de ~300 m, área, quartos, WC,
+  // qualidade cadastral, época, estado e trimestre; erros agrupados por célula. São preços PEDIDOS em Espanha → aproximação.
+  //   rés-do-chão vs 1.º–3.º −9,5%; 4.º ou acima +5,6% (média ponderada de 4.º–6.º +4,4% e 7.º+ +9,7%);
+  //   terraço/varanda +4,3%; interior −5,2%. Orientação, jardim e porteiro ≈ 0 → não entram.
+  const ES = { rc: Math.log(0.905), alto: Math.log(1.056), terr: Math.log(1.043), int: Math.log(0.948) };
   const CAP = [0.70, 1.50];   // limite ao fator total, para evitar somas extremas
 
   // Área: INE, avaliação bancária e Evangelista usam ÁREA BRUTA PRIVATIVA. Se a pessoa só tiver a área útil,
@@ -115,6 +128,13 @@ window.CASAS = (function () {
     }
     if (cons === 'obras') add('precisa de obras', 'obras');
     if (andar === 'alto' && elev === 'nao') add('4.º andar ou acima sem elevador', 'nolift');
+    if (tipo !== 'mo') {
+      const es = (txt, b) => items.push({ txt, b, aprox: false, es: true });
+      if (andar === 'rc') es('rés-do-chão', ES.rc);
+      if (andar === 'alto') es('4.º andar ou acima', ES.alto);
+      if (val('c-terr') === 'sim') es('terraço/varanda', ES.terr);
+      if (val('c-int') === 'interior') es('interior', ES.int);
+    }
     if (val('c-gar') === 'sim') add('garagem', 'gar');
     if (val('c-clim') === 'sim') add('aquecimento central/AC', 'clim');
     if (val('c-pisc') === 'sim') add('piscina', 'pisc');
@@ -132,7 +152,7 @@ window.CASAS = (function () {
   const pct = b => { const x = (Math.exp(b) - 1) * 100; return (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + '%'; };
   function describe(a) {
     if (!a || !a.items.length) return '';
-    return a.items.map(it => it.txt + ' ' + pct(it.b) + (it.aprox && it.b ? '*' : '')).join(', ');
+    return a.items.map(it => it.txt + ' ' + pct(it.b) + (it.aprox && it.b ? '*' : '') + (it.es ? '†' : '')).join(', ');
   }
 
   function toParams(p) { IDS.forEach(i => { const v = val(i); if (v) p.set(URLKEY[i], v); }); }
@@ -173,5 +193,5 @@ window.CASAS = (function () {
     return { v, src: 'comb', fat, label: 'Todas as casas · ' + ctx.where + ', ajustada a ' + desc, mun: fat.some(x => x.mun) };
   }
 
-  return { avalFor, mountChars, areaBruta, UTIL_BRUTA, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, CAP };
+  return { avalFor, mountChars, areaBruta, UTIL_BRUTA, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, ES, CAP };
 })();

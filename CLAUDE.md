@@ -89,7 +89,8 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 - Fórmula: referência ajustada = R (INE, `pickMain`) × Π exp(β) das características indicadas (limite 0,70–1,50); intervalo ±10% à volta da referência ajustada
 - β (`CASAS.B`, `CASAS.AGE`): Evangelista (2019), tese doutoramento Univ. Évora, Apêndice V — garagem, sem elevador (>3 pisos), aquecimento central/AC, piscina, condomínio fechado, vista boa/excecional, obras (só moradias novas; resto aproximado), época de construção (dummies + √idade, face a 1991–2010, só casas usadas; remodelada anula a penalização)
 - Certificado energético (`CASAS.EPC`): Evangelista, Ramalho & Andrade e Silva (2020), Energy Economics 86, Tabela 2, face à classe C; não significativos = 0
-- Sem estudo e por isso sem efeito: andar/rés-do-chão, varanda/terraço/jardim
+- Apartamentos, sem estimativa portuguesa (`CASAS.ES`, marcados †): estimativa própria com idealista18 (188 632 anúncios de venda Madrid/Barcelona/Valência 2018, ODbL; OLS ln €/m² com efeitos fixos de células ~300 m) — rés-do-chão −9,5%, 4.º+ +5,6%, terraço/varanda +4,3% (`c-terr`/`ct`), interior −5,2% (`c-int`/`ci`). Script em /home/claude/idealista/reg.py (fora do repo)
+- Sem efeito (≈0 nos dados espanhóis ou sem estudo): orientação, jardim, porteiro
 - Área: tudo em ÁREA BRUTA PRIVATIVA (INE, avaliação bancária e tese usam esta). Campo `area-tipo` (b/u); área útil convertida ÷ 0,85 (`CASAS.areaBruta`, regra prática); o parser do anúncio prefere a área bruta
 - Preço de anúncio sugerido ≈ +7% e logo abaixo de um limiar de filtro (ex. 349 000)
 - O script de dados/autocomplete é cópia do de `avaliador-casas.html` — se mudar um, mudar o outro

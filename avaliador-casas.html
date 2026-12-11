@@ -342,7 +342,7 @@
   </div>
 </div>
 
-<script src="js/casas.js?v=202612091630"></script>
+<script src="js/casas.js?v=202612111600"></script>
 <script>
 CASAS.mountChars('caracteristicas');
 (function () {
@@ -495,6 +495,9 @@ CASAS.mountChars('caracteristicas');
     if (/vista (de |para o |para a |sobre o |sobre a )?(mar|rio|tejo|douro|oceano)|vista mar|frente mar|vistas panoramicas|vista panoramica/.test(n)) c['c-vista'] = 'excecional';
     else if (/boa vista|vistas desafogadas|vista desafogada|com vista/.test(n)) c['c-vista'] = 'boa';
     if (/sem elevador/.test(n)) c['c-elev'] = 'nao'; else if (/elevador/.test(n)) c['c-elev'] = 'sim';
+    if (/terraco|varanda|marquise|sacada/.test(n)) c['c-terr'] = 'sim';
+    if (/(apartamento|andar|fracao) interior\b|\binterior,? (sem|com) vista|virado para (o )?(logradouro|saguao)/.test(n)) c['c-int'] = 'interior';
+    else if (/(apartamento|andar|fracao) exterior|todo exterior|frente para a rua/.test(n)) c['c-int'] = 'exterior';
     if (/res-do-chao|res do chao|\br\/c\b/.test(n)) c['c-andar'] = 'rc';
     else if (/ultimo andar|cobertura|penthouse/.test(n)) c['c-andar'] = 'alto';
     else { const a = n.match(/(\d{1,2})\s*\.?\s*[oº]?\s*andar/); if (a) c['c-andar'] = +a[1] >= 4 ? 'alto' : 'intermedio'; }
@@ -541,7 +544,7 @@ CASAS.mountChars('caracteristicas');
     if (r.tip) { $('tipologia').value = r.tip; found.push('tipologia'); }
     if (r.estado) { $('estado').value = r.estado; found.push('estado'); }
     if (r.tipo) { $('tipo').value = r.tipo; found.push(r.tipo === 'mo' ? 'moradia' : 'apartamento'); }
-    ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-clim', 'c-pisc', 'c-cond', 'c-vista', 'c-ce'].forEach(id => { const el = $(id); if (el) el.value = (r.chars || {})[id] || ''; });
+    ['c-ano', 'c-cons', 'c-andar', 'c-elev', 'c-gar', 'c-clim', 'c-pisc', 'c-cond', 'c-vista', 'c-ce', 'c-terr', 'c-int'].forEach(id => { const el = $(id); if (el) el.value = (r.chars || {})[id] || ''; });
     const nChars = Object.keys(r.chars || {}).length;
     if (nChars) { found.push(nChars + ' característica' + (nChars > 1 ? 's' : '')); document.querySelector('details.chars').open = true; }
     if (r.zona) { pickZone(r.zona); found.push('localização'); } else missing.push('localização');
@@ -627,7 +630,7 @@ CASAS.mountChars('caracteristicas');
       + (tipo === 'mo' && r.main.src !== 'av' ? ' Atenção: o INE não publica preços só de moradias — a mediana inclui apartamentos. Moradias costumam ter preço por m² diferente (muitas vezes mais baixo, por terem mais área).' : '')
       + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
       + (tipo === 'ap' && !(r.main.fat || []).some(x => x.k === 'ap') && !z.g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '')
-      + (adjusted ? ' Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') : '');
+      + (adjusted ? ' Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') + (adj.items.some(i => i.es) ? ' † andar, terraço/varanda e exposição: estimativa própria com 188 mil anúncios de venda em Madrid, Barcelona e Valência (idealista18, 2018) — preços pedidos, aproximação.' : '') : '');
 
     $('result').style.display = 'block';
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });

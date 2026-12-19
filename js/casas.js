@@ -68,7 +68,8 @@ window.CASAS = (function () {
   const URLKEY = { 'c-ano': 'ca', 'c-cons': 'cc', 'c-andar': 'cn', 'c-elev': 'cl', 'c-gar': 'cg', 'c-clim': 'cm', 'c-pisc': 'cp', 'c-cond': 'cd', 'c-vista': 'cv', 'c-ce': 'ce', 'c-terr': 'ct', 'c-int': 'ci', 'c-metro': 'cr' };
 
   function mountChars(id) { const el = document.getElementById(id); if (el) el.innerHTML = CHARS_HTML; }
-  const val = id => (document.getElementById(id) || {}).value || '';
+  const valDom = id => (document.getElementById(id) || {}).value || '';
+  const val = valDom;
 
   /*
    * Coeficientes β de ln(preço) — Evangelista (2019), tese de doutoramento, Universidade de Évora,
@@ -127,7 +128,8 @@ window.CASAS = (function () {
   }
 
   // Fator total = Π exp(β) das características indicadas (cada uma face a "não tem" / à média)
-  function adjust(tipo, estado) {
+  function adjust(tipo, estado, get) {
+    const val = get || valDom;
     const sg = seg(tipo, estado), items = [];
     const add = (txt, name) => { const c = coef(name, sg); if (c) items.push({ txt, b: c.b, aprox: c.aprox }); };
     const ano = val('c-ano'), cons = val('c-cons'), andar = tipo === 'mo' ? '' : val('c-andar'), elev = val('c-elev');
@@ -203,5 +205,64 @@ window.CASAS = (function () {
     return { v, src: 'comb', fat, label: 'Todas as casas · ' + ctx.where + ', ajustada a ' + desc, mun: fat.some(x => x.mun) };
   }
 
-  return { avalFor, mountChars, areaBruta, UTIL_BRUTA, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, ES, TR, CAP };
+  // ───────── Estimativa sem formulário (usada em /minhas-casas) ─────────
+  // Mesma regra da página "Quanto vale a minha casa": R (pickMain) × área bruta × Π exp(β).
+  // p = URLSearchParams com as chaves da página (z, a, at, e, k, t + características).
+  const TIPL = { '1': 'T0 ou T1', '2': 'T2', '3': 'T3', '4': 'T4 ou mais' };
+  function estimate(DATA, p) {
+    const g = DATA.geos[p.get('z')]; if (!g) return null;
+    const z = { cod: p.get('z'), g };
+    const munG = g.m ? DATA.geos[g.m] : null;
+    const tipo = p.get('k') === 'mo' ? 'mo' : 'ap', estado = p.get('e') === 'nv' ? 'nv' : 'e', tip = p.get('t') || '';
+    const area = areaBruta(+p.get('a'), p.get('at') === 'u' ? 'u' : 'b');
+    if (!(area > 0)) return null;
+    const where = g.l === 6 ? g.n : 'concelho de ' + g.n;
+    const refs = [];
+    const add = (label, v, src) => v && refs.push({ label, v, src });
+    add('Todas as casas · ' + where, g.t, 't'); add('Casas usadas · ' + where, g.e, 'e');
+    add('Casas novas · ' + where, g.nv, 'nv'); add('Apartamentos · ' + where, g.ap, 'ap');
+    if (tip && g.tp && g.tp[tip]) add(TIPL[tip] + ' · ' + where, g.tp[tip], 'tp');
+    if (munG && munG.t) refs.push({ label: 'Todas as casas · concelho de ' + munG.n, v: munG.t, src: 'mun' });
+    const av = avalFor(DATA, z, tipo); if (av) refs.push(av);
+    const main = pickMain(refs, tipo, estado, av, { g, mun: munG, where, tip });
+    if (!main) return null;
+    const getP = id => p.get(URLKEY[id]) || '';
+    const adj = adjust(tipo, estado, getP);
+    return { g, mun: g.l === 5 ? g : munG, munCod: g.l === 5 ? p.get('z') : g.m, tipo, estado, tip, area, main, adj, v: main.v * area * adj.f };
+  }
+
+  // Estimativa mensal: a referência do INE (vendas nos 12 meses até ao fim do trimestre publicado) é
+  // levada a cada mês pela avaliação bancária do concelho: R × aval(mês) ÷ média da aval nesses 12 meses.
+  // Moradias (referência = avaliação de moradias) seguem a própria avaliação mês a mês. Avaliação em média móvel de 3 meses.
+  // Sem série do concelho (poucas avaliações) → série de Portugal.
+  function monthly(DATA, AVM, est) {
+    if (!est || !AVM) return null;
+    const k = est.tipo === 'mo' ? 'mo' : (est.tipo === 'ap' ? 'ap' : 't');
+    const pick = ser => ser && (ser[k] || ser.t);
+    const s = est.munCod && AVM.m[est.munCod];
+    let arr = pick(s), local = true;
+    const ok = a => a && a.filter(v => v != null).length >= a.length * 0.75;
+    if (!ok(arr)) { arr = pick(AVM.pt); local = false; }
+    if (!arr) return null;
+    // preenche falhas isoladas com o mês anterior
+    const vals = arr.map((v, i) => v != null ? v : null);
+    for (let i = 1; i < vals.length; i++) if (vals[i] == null) vals[i] = vals[i - 1];
+    for (let i = vals.length - 2; i >= 0; i--) if (vals[i] == null) vals[i] = vals[i + 1];
+    // média móvel de 3 meses: a avaliação de um concelho num só mês tem poucas observações e oscila
+    const sm = vals.map((v, i) => { const w = vals.slice(Math.max(0, i - 2), i + 1); return w.reduce((x, y) => x + y, 0) / w.length; });
+    vals.splice(0, vals.length, ...sm);
+    const pc = String(DATA.periodo_cod || ''), y = +pc.slice(3, 7), q = +pc.slice(7, 8);
+    const end = y + '-' + String(q * 3).padStart(2, '0');
+    const ie = AVM.meses.indexOf(end);
+    let base;
+    if (est.main.src === 'av') base = null;
+    else {
+      if (ie < 11) return null;
+      const win = vals.slice(ie - 11, ie + 1); base = win.reduce((a, b) => a + b, 0) / win.length;
+    }
+    const pts = AVM.meses.map((m, i) => [m, est.main.src === 'av' ? vals[i] * est.area * est.adj.f : est.main.v * vals[i] / base * est.area * est.adj.f]);
+    return { pts, local, k, ineEnd: end, method: est.main.src === 'av' ? 'av' : 'ine×av' };
+  }
+
+  return { estimate, monthly, URLKEY, avalFor, mountChars, areaBruta, UTIL_BRUTA, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, ES, TR, CAP };
 })();

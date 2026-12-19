@@ -96,4 +96,5 @@ Para séries ECB/Eurostat: atualizar  as funções `fetch_ecb()` / `fetch_eurost
 - Preço de anúncio sugerido ≈ +7% e logo abaixo de um limiar de filtro (ex. 349 000)
 - O script de dados/autocomplete é cópia do de `avaliador-casas.html` — se mudar um, mudar o outro
 - `js/casas.js` (partilhado pelas duas páginas): avaliação bancária da zona, regra da referência principal e ajuste das características (coeficientes com fonte). **Sempre que mudar este ficheiro, atualizar o `?v=` no `<script src="js/casas.js?v=...">` das duas páginas** (o CDN/browser guarda-o 4 h e a página nova com o JS antigo parte)
+- `CASAS.estimate(DATA, params)` e `CASAS.monthly(DATA, AVM, est)`: a mesma conta sem formulário, para o portfólio do precodascasas.pt (/minhas-casas). **`estimate` repete a lógica de `compute()` da página do vendedor — se mudar uma, mudar a outra.** `adjust(tipo, estado, get)` aceita um leitor de valores (por defeito, os campos da página)
 - As duas páginas ligam entre si pelo seletor "Vou comprar / Vou vender"

@@ -345,7 +345,7 @@
   </div>
 </div>
 
-<script src="js/casas.js?v=202612190620"></script>
+<script src="js/casas.js?v=202612201512"></script>
 <script>
 CASAS.mountChars('caracteristicas');
 (function () {
@@ -502,7 +502,7 @@ CASAS.mountChars('caracteristicas');
       + (tipo === 'mo' && r.main.src === 'av' ? ' Para moradias usamos a avaliação bancária de moradias do concelho, porque o INE não publica preços de venda só de moradias (área bruta privativa).' : '')
       + (tipo === 'mo' && r.main.src !== 'av' ? ' O INE não publica preços só de moradias — a mediana inclui apartamentos; moradias costumam ter preço por m² diferente.' : '')
       + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
-      + (adjusted ? ' Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') + (adj.items.some(i => i.es) ? ' † andar, terraço/varanda e exposição: estimativa própria com 188 mil anúncios de venda em Madrid, Barcelona e Valência (idealista18, 2018) — preços pedidos, aproximação.' : '') + (adj.items.some(i => i.tr) ? ' ‡ metro: Martínez & Viegas (2009, Transportation Research Record) — 12 mil anúncios em Lisboa, Amadora e Odivelas; preços pedidos, aproximação.' : '') : '')
+      + (adjusted ? ' Cada característica conta face ao que é típico nas casas da mediana (ex.: 58% das casas têm garagem, Censos 2021 → ter garagem soma só 42% do efeito; não ter tira 58%). Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') + (adj.items.some(i => i.es) ? ' † andar, terraço/varanda e exposição: estimativa própria com 188 mil anúncios de venda em Madrid, Barcelona e Valência (idealista18, 2018) — preços pedidos, aproximação.' : '') + (adj.items.some(i => i.tr) ? ' ‡ metro: Martínez & Viegas (2009, Transportation Research Record) — 12 mil anúncios em Lisboa, Amadora e Odivelas; preços pedidos, aproximação.' : '') : '')
       + (tipo === 'ap' && !(r.main.fat || []).some(x => x.k === 'ap') && !g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '');
 
     const com = v * 0.05 * 1.23;

@@ -127,11 +127,20 @@ window.CASAS = (function () {
     return fb ? { b: B[name][fb], aprox: true } : null;
   }
 
-  // Fator total = Π exp(β) das características indicadas (cada uma face a "não tem" / à média)
+  // Prevalência típica (p) de cada característica nas casas que formam a mediana do INE. A mediana já é uma casa "média",
+  // que em parte tem estas características; por isso cada uma conta face ao típico: "sim" → β·(1 − p), "não" → −β·p,
+  // "não sei" → 0. Fontes: Censos 2021 (INE), alojamentos de residência habitual em Portugal — 57,6% com lugar de
+  // estacionamento ou garagem; 14,0% com aquecimento central e 16,6% com ar condicionado (sobrepõem-se em parte → ≈25%).
+  // Sem dados por zona → p = 0,5 (metade do efeito). Raras (piscina, condomínio fechado, vista excecional) → p = 0.
+  // Rés-do-chão, interior, sem elevador, obras, época e certificado já estão medidos face a uma categoria do meio → sem ajuste.
+  const PREV = { gar: 0.576, clim: 0.25, metro: 0.5, alto: 0.5, terr: 0.5, vboa: 0.5, pisc: 0, cond: 0, vexc: 0 };
+
+  // Fator total = Π exp(β·(x − p)) das características indicadas
   function adjust(tipo, estado, get) {
     const val = get || valDom;
     const sg = seg(tipo, estado), items = [];
-    const add = (txt, name) => { const c = coef(name, sg); if (c) items.push({ txt, b: c.b, aprox: c.aprox }); };
+    const cen = (b, k, yes) => b * ((yes ? 1 : 0) - (PREV[k] || 0));
+    const add = (txt, name, yes = true, k = name) => { const c = coef(name, sg); if (c) items.push({ txt, b: cen(c.b, k, yes), aprox: c.aprox }); };
     const ano = val('c-ano'), cons = val('c-cons'), andar = tipo === 'mo' ? '' : val('c-andar'), elev = val('c-elev');
     if (estado !== 'nv' && ano && ano !== '1991-2010') {
       if (cons === 'remodelada' && ano !== 'depois2010') items.push({ txt: 'construção ' + ano.replace('antes', 'antes de ').replace('depois', 'depois de ') + ', remodelada (sem penalização)', b: 0, aprox: true });
@@ -142,15 +151,18 @@ window.CASAS = (function () {
     if (tipo !== 'mo') {
       const es = (txt, b) => items.push({ txt, b, aprox: false, es: true });
       if (andar === 'rc') es('rés-do-chão', ES.rc);
-      if (andar === 'alto') es('4.º andar ou acima', ES.alto);
-      if (val('c-terr') === 'sim') es('terraço/varanda', ES.terr);
+      if (andar === 'alto') es('4.º andar ou acima', cen(ES.alto, 'alto', true));
+      const te = val('c-terr');
+      if (te === 'sim') es('terraço/varanda', cen(ES.terr, 'terr', true));
+      if (te === 'nao') es('sem terraço/varanda', cen(ES.terr, 'terr', false));
       if (val('c-int') === 'interior') es('interior', ES.int);
     }
-    if (val('c-metro') === 'sim') items.push({ txt: 'metro a ≤ 10 min a pé', b: TR.metro, aprox: false, tr: true });
-    if (val('c-gar') === 'sim') add('garagem', 'gar');
-    if (val('c-clim') === 'sim') add('aquecimento central/AC', 'clim');
-    if (val('c-pisc') === 'sim') add('piscina', 'pisc');
-    if (val('c-cond') === 'sim') add('condomínio fechado', 'cond');
+    const yn = (id, txtY, txtN, fn) => { const v = val(id); if (v === 'sim') fn(txtY, true); else if (v === 'nao' && txtN) fn(txtN, false); };
+    yn('c-metro', 'metro a ≤ 10 min a pé', 'sem metro a ≤ 10 min', (t, y) => items.push({ txt: t, b: cen(TR.metro, 'metro', y), aprox: false, tr: true }));
+    yn('c-gar', 'garagem', 'sem garagem', (t, y) => add(t, 'gar', y));
+    yn('c-clim', 'aquecimento central/AC', 'sem aquecimento central/AC', (t, y) => add(t, 'clim', y));
+    yn('c-pisc', 'piscina', null, (t, y) => add(t, 'pisc', y));
+    yn('c-cond', 'condomínio fechado', null, (t, y) => add(t, 'cond', y));
     if (val('c-vista') === 'boa') add('boa vista', 'vboa');
     if (val('c-vista') === 'excecional') add('vista excecional', 'vexc');
     const ce = val('c-ce');
@@ -264,5 +276,5 @@ window.CASAS = (function () {
     return { pts, local, k, ineEnd: end, method: est.main.src === 'av' ? 'av' : 'ine×av' };
   }
 
-  return { estimate, monthly, URLKEY, avalFor, mountChars, areaBruta, UTIL_BRUTA, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, ES, TR, CAP };
+  return { estimate, monthly, URLKEY, avalFor, mountChars, areaBruta, UTIL_BRUTA, adjust, describe, toParams, fromParams, pickMain, B, AGE, EPC, ES, TR, PREV, CAP };
 })();

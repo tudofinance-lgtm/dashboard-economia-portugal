@@ -126,6 +126,7 @@
     .verdict-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
     .verdict-big{font-size:2.2rem;font-weight:900;line-height:1.1;margin:4px 0}
     .verdict-sub{font-size:.82rem;opacity:.95;line-height:1.5}
+    .v-two{display:flex;flex-wrap:wrap;gap:6px 18px;margin:2px 0 8px;font-size:.9rem}.v-two b{font-weight:800}
     .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
     .kpi{background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:10px 12px}
     .kpi-l{font-size:.56rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
@@ -342,7 +343,7 @@
   </div>
 </div>
 
-<script src="js/casas.js?v=202612190620"></script>
+<script src="js/casas.js?v=202612201512"></script>
 <script>
 CASAS.mountChars('caracteristicas');
 (function () {
@@ -603,11 +604,14 @@ CASAS.mountChars('caracteristicas');
     $('verdict').className = 'verdict ' + cls;
     $('v-label').textContent = label;
     $('v-big').textContent = Math.round(d * 100) === 0 ? (adjusted ? 'Igual ao valor esperado' : 'Igual à mediana') : fmtPct(d) + (d > 0 ? ' acima' : ' abaixo') + (adjusted ? ' do valor esperado' : ' da mediana');
-    $('v-sub').textContent = adjusted
-      ? 'Mediana ' + fmtEur(r.main.v) + '/m² (' + r.main.label + ')'
+    const dm = r.ask / r.main.v - 1;
+    const sgn = x => Math.round(x * 100) === 0 ? '0%' : fmtPct(x);
+    $('v-sub').innerHTML = adjusted
+      ? '<span class="v-two"><span>Face à mediana da zona: <b>' + sgn(dm) + '</b></span><span>Face a uma casa com estas características: <b>' + sgn(d) + '</b></span></span>'
+        + esc('Mediana ' + fmtEur(r.main.v) + '/m² (' + r.main.label + ')'
         + ' × características ' + pctf(f - 1) + (adj.capped ? ' (limitado)' : '') + ' (' + CASAS.describe(adj) + ')'
-        + ' → ' + fmtEur(ref) + '/m². Faixa razoável: ' + fmtEur(lo) + ' a ' + fmtEur(hi) + '/m².'
-      : sub + ' Indique as características da casa para afinar.';
+        + ' → ' + fmtEur(ref) + '/m². Faixa razoável: ' + fmtEur(lo) + ' a ' + fmtEur(hi) + '/m².')
+      : esc(sub + ' Indique as características da casa para afinar.');
     $('gauge-mid').textContent = adjusted ? 'valor esperado' : 'mediana';
     const pos = Math.max(0, Math.min(100, (d + 0.30) / 0.80 * 100));
     $('gauge-marker').style.left = pos + '%';
@@ -631,7 +635,7 @@ CASAS.mountChars('caracteristicas');
       + (tipo === 'mo' && r.main.src !== 'av' ? ' Atenção: o INE não publica preços só de moradias — a mediana inclui apartamentos. Moradias costumam ter preço por m² diferente (muitas vezes mais baixo, por terem mais área).' : '')
       + (r.av ? ' A avaliação bancária é feita pelos peritos dos bancos nos pedidos de crédito (' + r.av.mes + ').' : '')
       + (tipo === 'ap' && !(r.main.fat || []).some(x => x.k === 'ap') && !z.g.ap ? ' O INE não publica preços só de apartamentos para esta zona — usámos todas as casas.' : '')
-      + (adjusted ? ' Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') + (adj.items.some(i => i.es) ? ' † andar, terraço/varanda e exposição: estimativa própria com 188 mil anúncios de venda em Madrid, Barcelona e Valência (idealista18, 2018) — preços pedidos, aproximação.' : '') + (adj.items.some(i => i.tr) ? ' ‡ metro: Martínez & Viegas (2009, Transportation Research Record) — 12 mil anúncios em Lisboa, Amadora e Odivelas; preços pedidos, aproximação.' : '') : '');
+      + (adjusted ? ' Cada característica conta face ao que é típico nas casas da mediana (ex.: 58% das casas têm garagem, Censos 2021 → ter garagem soma só 42% do efeito; não ter tira 58%). Ajuste das características: Evangelista (2019, tese, Univ. Évora) e Evangelista et al. (2020, Energy Economics) — 256 mil escrituras em Portugal 2009–2013.' + (adj.items.some(i => i.aprox) ? ' * valor estimado noutro segmento (aproximação).' : '') + (adj.items.some(i => i.es) ? ' † andar, terraço/varanda e exposição: estimativa própria com 188 mil anúncios de venda em Madrid, Barcelona e Valência (idealista18, 2018) — preços pedidos, aproximação.' : '') + (adj.items.some(i => i.tr) ? ' ‡ metro: Martínez & Viegas (2009, Transportation Research Record) — 12 mil anúncios em Lisboa, Amadora e Odivelas; preços pedidos, aproximação.' : '') : '');
 
     $('result').style.display = 'block';
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
